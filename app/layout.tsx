@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import { Cormorant_Garamond, Manrope } from "next/font/google";
+import "./globals.css";
+import { BUSINESS_CONFIG } from "@/config/business";
+import { getBeautySalonJsonLd } from "@/lib/schema";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { MobileActionBar } from "@/components/layout/MobileActionBar";
+
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(BUSINESS_CONFIG.siteUrl),
+  title: {
+    default: "Triza’s Beauty Salon | Beauty & Hair Salon in Jersey City, NJ",
+    template: "%s | Triza’s Beauty Salon",
+  },
+  description:
+    "Discover hair styling, eyebrow threading, facials, nail care and waxing at Triza’s Beauty Salon in Jersey City, NJ. Explore services and book your appointment.",
+  icons: {
+    icon: "/images/brand/trizas-beauty-salon-logo.png",
+    apple: "/images/brand/trizas-beauty-salon-logo.png",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const salonJsonLd = getBeautySalonJsonLd();
+
+  return (
+    <html lang="en" className={`${cormorant.variable} ${manrope.variable}`}>
+      <body className="min-h-screen flex flex-col bg-[#F9F6F0] text-[#24201D] font-sans">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-[#49260F] focus:text-[#F9F6F0] focus:px-4 focus:py-2 focus:text-xs focus:uppercase focus:tracking-widest"
+        >
+          Skip to main content
+        </a>
+
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(salonJsonLd) }}
+        />
+
+        <Header />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <Footer />
+        <MobileActionBar />
+      </body>
+    </html>
+  );
+}

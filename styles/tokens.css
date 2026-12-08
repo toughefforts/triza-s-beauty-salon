@@ -1,0 +1,26 @@
+:root {
+  /* Warm Editorial Luxury Palette */
+  --color-ivory: #F9F6F0;
+  --color-white: #FFFFFF;
+  --color-espresso: #49260F;
+  --color-espresso-dark: #341908;
+  --color-gold: #C9974D;
+  --color-gold-muted: #B8863B;
+  --color-nude: #E7D8CB;
+  --color-nude-soft: #F2EAE2;
+  --color-charcoal: #24201D;
+  --color-muted-brown: #75675E;
+  --color-border: #DFD5CA;
+
+  /* Fluid Typography Scale */
+  --text-hero: clamp(2.625rem, 5.2vw, 6.25rem);
+  --text-h2: clamp(2.125rem, 3.8vw, 4.375rem);
+  --text-h3: clamp(1.5rem, 2.2vw, 2.25rem);
+  --text-body: clamp(1rem, 1.05vw, 1.125rem);
+  --text-eyebrow: clamp(0.6875rem, 0.78vw, 0.8125rem);
+
+  /* Spacing & Radius */
+  --container-max: 1400px;
+  --section-py: clamp(4.5rem, 8vw, 8.5rem);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
