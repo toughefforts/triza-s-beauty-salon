@@ -14,15 +14,19 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 pb-16 border-b border-[#F9F6F0]/15">
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-5">
-            <div className="inline-block bg-[#F9F6F0] px-4 py-2.5">
+            <Link
+              href="/"
+              aria-label={`${BUSINESS_CONFIG.name} — Return to homepage`}
+              className="inline-block focus-visible:outline-2"
+            >
               <Image
-                src="/images/brand/trizas-beauty-salon-logo.png"
+                src="/images/brand/trizas-beauty-salon-logo-light.png"
                 alt="Triza’s Beauty Salon"
-                width={160}
-                height={50}
-                className="h-10 w-auto object-contain"
+                width={192}
+                height={64}
+                className="h-11 sm:h-12 w-auto object-contain"
               />
-            </div>
+            </Link>
             <p className="font-serif text-2xl text-[#F9F6F0] italic">
               {BUSINESS_CONFIG.tagline}
             </p>
