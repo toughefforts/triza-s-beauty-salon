@@ -34,48 +34,68 @@ export function Header() {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.from(".header-topbar", {
-        y: -14,
-        opacity: 0,
-        duration: 0.55,
-        clearProps: "transform,opacity",
-      })
-        .from(
-          ".header-brand",
-          {
-            y: -10,
-            opacity: 0,
-            duration: 0.5,
-            clearProps: "transform,opacity",
-          },
-          "-=0.35"
-        )
-        .from(
-          ".header-nav-item",
-          {
-            y: -8,
-            opacity: 0,
-            duration: 0.45,
-            stagger: 0.05,
-            clearProps: "transform,opacity",
-          },
-          "-=0.35"
-        )
-        .from(
-          ".header-cta",
-          {
-            y: -8,
-            opacity: 0,
-            duration: 0.45,
-            clearProps: "transform,opacity",
-          },
-          "-=0.3"
-        );
-    }, el);
+    let ctx: gsap.Context | null = null;
+    let played = false;
 
-    return () => ctx.revert();
+    const playEntrance = () => {
+      if (played) return;
+      played = true;
+      ctx = gsap.context(() => {
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        tl.from(".header-topbar", {
+          y: -14,
+          opacity: 0,
+          duration: 0.55,
+          clearProps: "transform,opacity",
+        })
+          .from(
+            ".header-brand",
+            {
+              y: -10,
+              opacity: 0,
+              duration: 0.5,
+              clearProps: "transform,opacity",
+            },
+            "-=0.35"
+          )
+          .from(
+            ".header-nav-item",
+            {
+              y: -8,
+              opacity: 0,
+              duration: 0.45,
+              stagger: 0.05,
+              clearProps: "transform,opacity",
+            },
+            "-=0.35"
+          )
+          .from(
+            ".header-cta",
+            {
+              y: -8,
+              opacity: 0,
+              duration: 0.45,
+              clearProps: "transform,opacity",
+            },
+            "-=0.3"
+          );
+      }, el);
+    };
+
+    if (document.documentElement.dataset.introPending === "true") {
+      window.addEventListener("trizas:intro-complete", playEntrance, { once: true });
+      const fallback = window.setTimeout(playEntrance, 4300);
+      return () => {
+        window.removeEventListener("trizas:intro-complete", playEntrance);
+        window.clearTimeout(fallback);
+        ctx?.revert();
+      };
+    }
+
+    playEntrance();
+    return () => {
+      ctx?.revert();
+    };
   }, []);
 
   useEffect(() => {

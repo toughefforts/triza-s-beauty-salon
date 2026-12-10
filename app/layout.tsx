@@ -6,6 +6,7 @@ import { getBeautySalonJsonLd } from "@/lib/schema";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
+import { IntroExperience } from "@/components/intro/IntroExperience";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -44,8 +45,16 @@ export default function RootLayout({
   const salonJsonLd = getBeautySalonJsonLd();
 
   return (
-    <html lang="en" className={`${cormorant.variable} ${manrope.variable}`}>
+    <html lang="en" className={`${cormorant.variable} ${manrope.variable}`} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(window.location.pathname==="/"&&!sessionStorage.getItem("trizas_intro_played")&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.introPending="true";}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="min-h-screen flex flex-col bg-[#F9F6F0] text-[#24201D] font-sans">
+        <IntroExperience />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-[#49260F] focus:text-[#F9F6F0] focus:px-4 focus:py-2 focus:text-xs focus:uppercase focus:tracking-widest"

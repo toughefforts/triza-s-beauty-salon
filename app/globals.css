@@ -86,6 +86,19 @@
   animation-play-state: paused;
 }
 
+/* Pre-paint cover while first-visit intro mounts to prevent FOUC */
+html[data-intro-pending="true"] body {
+  overflow: hidden;
+}
+
+html[data-intro-pending="true"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background-color: #F9F6F0;
+}
+
 /* Reduced motion accessibility */
 @media (prefers-reduced-motion: reduce) {
   html {

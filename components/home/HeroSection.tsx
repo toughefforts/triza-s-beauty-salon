@@ -109,47 +109,68 @@ export function HeroSection() {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+    let ctx: gsap.Context | null = null;
+    let played = false;
 
-      if (imageWrapRef.current) {
-        tl.from(imageWrapRef.current, {
-          clipPath: "inset(8% 0% 8% 0%)",
-          duration: 1.0,
-          clearProps: "clipPath",
-        });
-      }
+    const playHeroEntrance = () => {
+      if (played) return;
+      played = true;
+      ctx = gsap.context(() => {
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-      tl.from(
-        ".hero-stagger",
-        {
-          y: 20,
-          opacity: 0,
-          duration: 0.75,
-          stagger: 0.1,
-          clearProps: "transform,opacity",
-        },
-        "-=0.7"
-      );
+        if (imageWrapRef.current) {
+          tl.from(imageWrapRef.current, {
+            clipPath: "inset(8% 0% 8% 0%)",
+            duration: 1.0,
+            clearProps: "clipPath",
+          });
+        }
 
-      if (portraitRef.current) {
-        gsap.to(portraitRef.current, {
-          yPercent: 7,
-          ease: "none",
-          scrollTrigger: {
-            trigger: el,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
+        tl.from(
+          ".hero-stagger",
+          {
+            y: 20,
+            opacity: 0,
+            duration: 0.75,
+            stagger: 0.1,
+            clearProps: "transform,opacity",
           },
-        });
-      }
-    }, el);
+          "-=0.7"
+        );
+
+        if (portraitRef.current) {
+          gsap.to(portraitRef.current, {
+            yPercent: 7,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el,
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
+            },
+          });
+        }
+      }, el);
+    };
+
+    if (document.documentElement.dataset.introPending === "true") {
+      window.addEventListener("trizas:intro-complete", playHeroEntrance, { once: true });
+      const fallback = window.setTimeout(playHeroEntrance, 4300);
+      return () => {
+        window.removeEventListener("trizas:intro-complete", playHeroEntrance);
+        window.clearTimeout(fallback);
+        transitionTlRef.current?.kill();
+        transitionTlRef.current = null;
+        ctx?.revert();
+      };
+    }
+
+    playHeroEntrance();
 
     return () => {
       transitionTlRef.current?.kill();
       transitionTlRef.current = null;
-      ctx.revert();
+      ctx?.revert();
     };
   }, []);
 
