@@ -1,0 +1,612 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  OWNER
+  ADMINISTRATOR
+  RECEPTIONIST
+  SPECIALIST
+}
+
+enum PriceType {
+  FIXED
+  STARTING_AT
+  CONSULTATION
+}
+
+enum AppointmentStatus {
+  HELD
+  PENDING_APPROVAL
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  EXPIRED
+}
+
+enum BookingSource {
+  WEBSITE
+  PHONE
+  WALK_IN
+  ADMINISTRATOR
+  IMPORTED_LEGACY
+}
+
+enum StaffAssignmentStrategy {
+  EARLIEST_AVAILABLE
+  LEAST_OCCUPIED
+  BALANCED_WORKLOAD
+  ADMIN_PRIORITY
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  PARTIALLY_PAID
+  REFUNDED
+}
+
+enum PaymentMethod {
+  PAY_AT_SALON
+  CASH
+  IN_STORE_CARD
+  OTHER
+}
+
+enum WaitlistStatus {
+  ACTIVE
+  OFFERED
+  CONVERTED
+  EXPIRED
+  CANCELLED
+}
+
+enum NotificationType {
+  NEW_APPOINTMENT
+  CANCELLED_APPOINTMENT
+  RESCHEDULED_APPOINTMENT
+  NEW_WAITLIST
+  EXPIRING_REQUEST
+  STAFF_CONFLICT
+  UPCOMING_APPOINTMENT
+  RESOURCE_CONFLICT
+  SYSTEM_JOB_FAILED
+}
+
+model Business {
+  id           String   @id @default(cuid())
+  name         String
+  businessType String
+  email        String
+  instagramUrl String?
+  currency     String   @default("USD")
+  language     String   @default("en-US")
+  timeZone     String   @default("America/New_York")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  locations Location[]
+  settings  BusinessSettings?
+}
+
+model Location {
+  id                   String   @id @default(cuid())
+  businessId           String
+  name                 String
+  slug                 String   @unique
+  isActive             Boolean  @default(true)
+  isPrimary            Boolean  @default(false)
+  street               String
+  suite                String
+  city                 String
+  state                String
+  zip                  String
+  country              String   @default("USA")
+  neighborhood         String
+  entranceInstructions String
+  primaryPhone         String
+  alternatePhone       String?
+  googleMapsUrl        String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  business     Business                 @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  hours        BusinessHours[]
+  holidays     Holiday[]
+  overrides    OperatingHoursOverride[]
+  staff        Staff[]
+  resources    Resource[]
+  appointments Appointment[]
+  holds        AppointmentHold[]
+  waitlist     WaitlistEntry[]
+}
+
+model BusinessSettings {
+  id                      String                  @id @default(cuid())
+  businessId              String                  @unique
+  slotIntervalMinutes     Int                     @default(15)
+  maxBookingWindowDays    Int                     @default(60)
+  minBookingNoticeMinutes Int                     @default(60)
+  holdDurationMinutes     Int                     @default(5)
+  maxConcurrentHolds      Int                     @default(2)
+  cancellationCutoffHours Int                     @default(24)
+  reschedulingCutoffHours Int                     @default(24)
+  maxServicesPerBooking   Int                     @default(5)
+  allowSameDayBooking     Boolean                 @default(true)
+  autoConfirmBookings     Boolean                 @default(true)
+  walkInEnabled           Boolean                 @default(true)
+  publicBookingEnabled    Boolean                 @default(false)
+  amberThresholdSlots     Int                     @default(3)
+  staffAssignmentStrategy StaffAssignmentStrategy @default(BALANCED_WORKLOAD)
+  hoursProvisional        Boolean                 @default(true)
+  cancellationPolicyText  String                  @default("Please notify us at least 24 hours in advance if you need to cancel or reschedule your visit.")
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+model BusinessHours {
+  id         String  @id @default(cuid())
+  locationId String
+  dayOfWeek  Int // 0 = Sunday .. 6 = Saturday
+  isOpen     Boolean @default(true)
+  openTime   String // "10:00" 24h local
+  closeTime  String // "20:00" 24h local
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, dayOfWeek])
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  locationId  String
+  name        String
+  date        String // YYYY-MM-DD in business local timezone
+  isRecurring Boolean  @default(false)
+  isClosed    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@index([locationId, date])
+}
+
+model OperatingHoursOverride {
+  id          String   @id @default(cuid())
+  locationId  String
+  date        String // YYYY-MM-DD
+  isEmergency Boolean  @default(false)
+  isClosed    Boolean  @default(false)
+  openTime    String?
+  closeTime   String?
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, date])
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         UserRole  @default(RECEPTIONIST)
+  isActive     Boolean   @default(true)
+  totpSecret   String?
+  totpEnabled  Boolean   @default(false)
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions      Session[]
+  staffProfile  Staff?
+  auditLogs     AuditLog[]
+  notifications Notification[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Staff {
+  id                 String   @id @default(cuid())
+  locationId         String
+  userId             String?  @unique
+  name               String
+  title              String
+  bio                String?
+  avatarUrl          String?
+  isActive           Boolean  @default(true)
+  isApproved         Boolean  @default(false)
+  priorityOrder      Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  location       Location            @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  user           User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  services       StaffService[]
+  schedules      StaffSchedule[]
+  breaks         StaffBreak[]
+  timeOff        StaffTimeOff[]
+  reservations   StaffReservation[]
+  holds          AppointmentHold[]
+  assignedItems  AppointmentItem[]
+  waitlistPrefs  WaitlistEntry[]
+}
+
+model ServiceCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  services Service[]
+}
+
+model Service {
+  id                     String    @id @default(cuid())
+  categoryId             String
+  name                   String
+  slug                   String    @unique
+  description            String
+  imageUrl               String?
+  priceCents             Int?
+  priceType              PriceType @default(CONSULTATION)
+  durationMinutes        Int?
+  prepBufferMinutes      Int       @default(0)
+  cleanupBufferMinutes   Int       @default(0)
+  isActive               Boolean   @default(false)
+  isDraft                Boolean   @default(true)
+  onlineBookingEnabled   Boolean   @default(false)
+  consultationRequired   Boolean   @default(false)
+  minAdvanceMinutes      Int?
+  cancellationCutoffHrs  Int?
+  sortOrder              Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  category         ServiceCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variations       ServiceVariation[]
+  staffLinks       StaffService[]
+  resourceLinks    ServiceResource[]
+  appointmentItems AppointmentItem[]
+}
+
+model ServiceVariation {
+  id              String  @id @default(cuid())
+  serviceId       String
+  name            String
+  priceDeltaCents Int     @default(0)
+  durationDelta   Int     @default(0)
+  isActive        Boolean @default(true)
+
+  service          Service           @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  appointmentItems AppointmentItem[]
+}
+
+model StaffService {
+  id                    String @id @default(cuid())
+  staffId               String
+  serviceId             String
+  customDurationMinutes Int?
+
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, serviceId])
+}
+
+model StaffSchedule {
+  id        String  @id @default(cuid())
+  staffId   String
+  dayOfWeek Int
+  isWorking Boolean @default(true)
+  startTime String // "10:00"
+  endTime   String // "20:00"
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, dayOfWeek])
+}
+
+model StaffBreak {
+  id        String  @id @default(cuid())
+  staffId   String
+  dayOfWeek Int? // null when date-specific
+  date      String? // YYYY-MM-DD
+  startTime String
+  endTime   String
+  label     String  @default("Break")
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, dayOfWeek])
+  @@index([staffId, date])
+}
+
+model StaffTimeOff {
+  id         String   @id @default(cuid())
+  staffId    String
+  startAt    DateTime @db.Timestamptz(3)
+  endAt      DateTime @db.Timestamptz(3)
+  reason     String?
+  isApproved Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, startAt, endAt])
+}
+
+model Resource {
+  id         String   @id @default(cuid())
+  locationId String
+  name       String
+  type       String
+  capacity   Int      @default(1)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  location     Location              @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  services     ServiceResource[]
+  reservations ResourceReservation[]
+}
+
+model ServiceResource {
+  id         String @id @default(cuid())
+  serviceId  String
+  resourceId String
+  quantity   Int    @default(1)
+
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, resourceId])
+}
+
+model Customer {
+  id           String   @id @default(cuid())
+  fullName     String
+  phone        String
+  email        String
+  preferences  String?
+  internalNote String?
+  noShowCount  Int      @default(0)
+  cancelCount  Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  appointments Appointment[]
+  waitlist     WaitlistEntry[]
+
+  @@index([email])
+  @@index([phone])
+}
+
+model Appointment {
+  id                   String            @id @default(cuid())
+  publicRef            String            @unique
+  locationId           String
+  customerId           String
+  status               AppointmentStatus @default(CONFIRMED)
+  source               BookingSource     @default(WEBSITE)
+  startAt              DateTime          @db.Timestamptz(3)
+  endAt                DateTime          @db.Timestamptz(3)
+  totalDurationMinutes Int
+  totalPriceCents      Int
+  customerNotes        String?
+  internalNotes        String?
+  policyAcceptedAt     DateTime?         @db.Timestamptz(3)
+  createdByUserId      String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  location             Location                     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  customer             Customer                     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items                AppointmentItem[]
+  staffReservations    StaffReservation[]
+  resourceReservations ResourceReservation[]
+  statusHistory        AppointmentStatusHistory[]
+  managementTokens     AppointmentManagementToken[]
+  payments             PaymentRecord[]
+
+  @@index([locationId, startAt, endAt])
+  @@index([status])
+}
+
+model AppointmentItem {
+  id                 String   @id @default(cuid())
+  appointmentId      String
+  serviceId          String
+  variationId        String?
+  staffId            String?
+  serviceNameSnap    String
+  variationNameSnap  String?
+  priceCentsSnap     Int
+  durationMinSnap    Int
+  prepMinSnap        Int      @default(0)
+  cleanupMinSnap     Int      @default(0)
+  startAt            DateTime @db.Timestamptz(3)
+  endAt              DateTime @db.Timestamptz(3)
+
+  appointment Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service     Service           @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  variation   ServiceVariation? @relation(fields: [variationId], references: [id], onDelete: SetNull)
+  staff       Staff?            @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([appointmentId])
+}
+
+model AppointmentHold {
+  id          String   @id @default(cuid())
+  holdToken   String   @unique
+  locationId  String
+  staffId     String?
+  sessionKey  String
+  payloadJson String
+  startAt     DateTime @db.Timestamptz(3)
+  endAt       DateTime @db.Timestamptz(3)
+  expiresAt   DateTime @db.Timestamptz(3)
+  isReleased  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  staff    Staff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([locationId, expiresAt, isReleased])
+  @@index([sessionKey, isReleased])
+}
+
+model StaffReservation {
+  id            String   @id @default(cuid())
+  appointmentId String
+  staffId       String
+  startAt       DateTime @db.Timestamptz(3)
+  endAt         DateTime @db.Timestamptz(3)
+  isActive      Boolean  @default(true)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  staff       Staff       @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, startAt, endAt, isActive])
+}
+
+model ResourceReservation {
+  id            String   @id @default(cuid())
+  appointmentId String
+  resourceId    String
+  quantity      Int      @default(1)
+  startAt       DateTime @db.Timestamptz(3)
+  endAt         DateTime @db.Timestamptz(3)
+  isActive      Boolean  @default(true)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  resource    Resource    @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId, startAt, endAt, isActive])
+}
+
+model AppointmentStatusHistory {
+  id            String            @id @default(cuid())
+  appointmentId String
+  fromStatus    AppointmentStatus?
+  toStatus      AppointmentStatus
+  changedBy     String?
+  note          String?
+  createdAt     DateTime          @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+}
+
+model AppointmentManagementToken {
+  id            String    @id @default(cuid())
+  appointmentId String
+  tokenHash     String    @unique
+  expiresAt     DateTime  @db.Timestamptz(3)
+  revokedAt     DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+model WaitlistEntry {
+  id             String         @id @default(cuid())
+  locationId     String
+  customerId     String
+  preferredStaff String?
+  serviceIdsJson String
+  preferredDate  String // YYYY-MM-DD
+  timePreference String // Morning | Afternoon | Evening | Any
+  status         WaitlistStatus @default(ACTIVE)
+  notes          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  staff    Staff?   @relation(fields: [preferredStaff], references: [id], onDelete: SetNull)
+
+  @@index([locationId, preferredDate, status])
+}
+
+model PaymentRecord {
+  id            String        @id @default(cuid())
+  appointmentId String
+  amountCents   Int
+  status        PaymentStatus @default(UNPAID)
+  method        PaymentMethod @default(PAY_AT_SALON)
+  recordedBy    String?
+  note          String?
+  createdAt     DateTime      @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String?
+  type      NotificationType
+  title     String
+  message   String
+  entityId  String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([isRead, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  detailJson String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, createdAt])
+}
+
+model IdempotencyRecord {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  responseJson String
+  statusCode   Int
+  expiresAt    DateTime @db.Timestamptz(3)
+  createdAt    DateTime @default(now())
+}

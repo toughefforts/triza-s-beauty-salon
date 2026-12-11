@@ -47,18 +47,13 @@ export const BUSINESS_CONFIG = {
     primaryPhoneHref: "tel:+15512090073",
     secondaryPhone: "+1 (551) 689-7001",
     secondaryPhoneHref: "tel:+15516897001",
-    email: "hello@trizasbeautysalon.com",
+    email: "Trizawilliams.tw@gmail.com",
     audience: "Women & Men",
   },
 
   booking: {
-    squareSiteUrl: "https://trizas-beauty-salon.square.site/",
-    ueniUrl: "https://trizas-beauty-salon.ueniweb.com/",
+    internalBookingPath: "/book",
     googleBusinessProfileUrl: "https://maps.app.goo.gl/8rvCAekZCh65Rg72A",
-    /** Set NEXT_PUBLIC_SQUARE_BOOKING_URL when an official Square Appointments widget/URL is confirmed */
-    externalBookingUrl:
-      process.env.NEXT_PUBLIC_SQUARE_BOOKING_URL ||
-      "https://trizas-beauty-salon.square.site/",
   },
 
   announcement: {
@@ -73,15 +68,15 @@ export const BUSINESS_CONFIG = {
     name: "Triza’s Beauty Salon — Jersey City",
     status: "verified",
     street: "3000 John F. Kennedy Blvd",
-    suite: "Third Floor, Suite 315 B",
+    suite: "Third Floor, Suite 315/315B",
     city: "Jersey City",
     state: "NJ",
     zip: "07306",
     country: "USA",
     neighborhood: "Journal Square",
-    fullAddress: "3000 John F. Kennedy Blvd, Third Floor, Suite 315 B, Jersey City, NJ 07306",
+    fullAddress: "3000 John F. Kennedy Blvd, Third Floor, Suite 315/315B, Jersey City, NJ 07306",
     entranceInstructions:
-      "Located on the Third Floor in Suite 315 B. Enter through the access behind the grocery shopping area.",
+      "Located on the Third Floor in Suite 315/315B. Entrance behind Grocery Square.",
     phone: "+1 (551) 209-0073",
     phoneHref: "tel:+15512090073",
     googleMapsUrl: "https://maps.app.goo.gl/8rvCAekZCh65Rg72A",
@@ -114,6 +109,7 @@ export const BUSINESS_CONFIG = {
     note: "Previously advertised location; please contact our Jersey City salon to confirm Passaic branch availability.",
   },
 
-  /** Add verified social URLs once confirmed by client */
-  socials: [] as { label: string; href: string }[],
+  socials: [
+    { label: "Instagram", href: "https://www.instagram.com/trizas_salon/" },
+  ] as { label: string; href: string }[],
 } as const;
