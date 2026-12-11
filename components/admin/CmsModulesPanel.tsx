@@ -218,8 +218,43 @@ export function CmsModulesPanel({ activeTab, data, onRefresh, onNotice }: Props)
 
   if (activeTab === "media") {
     return (
-      <div className="bg-white border border-[#DFD5CA] p-6 space-y-6">
-        <h2 className="font-serif text-2xl text-[#49260F]">Gallery &amp; Media Library</h2>
+      <div className="bg-white border border-[#DFD5CA] p-6 space-y-6 text-[#49260F]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl">Gallery &amp; Media Library</h2>
+            <p className="text-xs text-[#75675E]">
+              Upload images (auto-optimized to WebP) or register existing salon assets.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#49260F] text-[#F9F6F0] text-xs uppercase tracking-[0.14em] cursor-pointer">
+            <span>Upload Image File</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const form = new FormData();
+                form.append("file", file);
+                form.append("title", mediaTitle || file.name);
+                form.append("altText", mediaAlt || mediaTitle || "Triza's Beauty Salon");
+                form.append("category", mediaCategory);
+                const res = await fetch("/api/admin/media/upload", { method: "POST", body: form });
+                const json = await res.json();
+                if (!res.ok) {
+                  onNotice(json.error ?? "Upload failed.");
+                  return;
+                }
+                onNotice("Image uploaded and optimized to WebP.");
+                setMediaTitle("");
+                setMediaAlt("");
+                onRefresh();
+              }}
+            />
+          </label>
+        </div>
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -245,16 +280,49 @@ export function CmsModulesPanel({ activeTab, data, onRefresh, onNotice }: Props)
           <input required placeholder="Title" value={mediaTitle} onChange={(e) => setMediaTitle(e.target.value)} className="px-3 py-2 border border-[#DFD5CA] text-sm" />
           <input required placeholder="/images/gallery/..." value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} className="px-3 py-2 border border-[#DFD5CA] text-sm" />
           <input required placeholder="SEO Alt Text" value={mediaAlt} onChange={(e) => setMediaAlt(e.target.value)} className="px-3 py-2 border border-[#DFD5CA] text-sm" />
-          <button type="submit" className="px-4 py-2 bg-[#49260F] text-[#F9F6F0] text-xs uppercase tracking-[0.14em]">
-            Add Media Asset
+          <button type="submit" className="px-4 py-2 border border-[#49260F] text-[#49260F] text-xs uppercase tracking-[0.14em]">
+            Register Path
           </button>
         </form>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.media.map((m) => (
-            <div key={m.id} className="border border-[#DFD5CA] p-4 space-y-1 text-xs">
-              <p className="font-medium text-[#49260F]">{m.title}</p>
-              <p className="text-[#75675E] truncate">{m.url}</p>
-              <p className="text-[#75675E]">{m.category} · {m.isPublished ? "Published" : "Hidden"}</p>
+            <div key={m.id} className="border border-[#DFD5CA] bg-[#F9F6F0]/40 overflow-hidden flex flex-col justify-between">
+              <img src={m.url} alt={m.altText} className="w-full h-40 object-cover border-b border-[#DFD5CA]" />
+              <div className="p-3 space-y-1 text-xs">
+                <p className="font-medium text-[#49260F]">{m.title}</p>
+                <p className="text-[#75675E] truncate">{m.url}</p>
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(m.url);
+                      onNotice("Image URL copied.");
+                    }}
+                    className="underline text-[#49260F]"
+                  >
+                    Copy URL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch(`/api/admin/media/upload?id=${encodeURIComponent(m.id)}`, {
+                        method: "DELETE",
+                      });
+                      const json = await res.json();
+                      if (!res.ok) {
+                        onNotice(json.error ?? "Cannot delete media.");
+                        return;
+                      }
+                      onNotice("Media deleted.");
+                      onRefresh();
+                    }}
+                    className="text-[#9E3F32] underline"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
             </div>
           ))}
           {data.media.length === 0 && <p className="text-sm text-[#75675E]">No managed media records yet.</p>}

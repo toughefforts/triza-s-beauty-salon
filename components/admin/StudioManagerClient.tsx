@@ -15,7 +15,6 @@ import {
   Inbox,
   LogOut,
   Menu,
-  Moon,
   Plus,
   RefreshCw,
   Scissors,
@@ -24,13 +23,13 @@ import {
   Shield,
   Sparkles,
   Star,
-  Sun,
   Tag,
   Users,
   X,
 } from "lucide-react";
 import type { CmsDataPayload } from "@/components/admin/CmsModulesPanel";
 import type { UsersSecurityPayload } from "@/components/admin/SystemSecurityPanel";
+import type { AdminCategoryGroup } from "@/components/admin/ServicesManagerPanel";
 
 const CmsModulesPanel = dynamic(
   () => import("@/components/admin/CmsModulesPanel").then((m) => m.CmsModulesPanel),
@@ -38,6 +37,10 @@ const CmsModulesPanel = dynamic(
 );
 const SystemSecurityPanel = dynamic(
   () => import("@/components/admin/SystemSecurityPanel").then((m) => m.SystemSecurityPanel),
+  { ssr: false }
+);
+const ServicesManagerPanel = dynamic(
+  () => import("@/components/admin/ServicesManagerPanel").then((m) => m.ServicesManagerPanel),
   { ssr: false }
 );
 
@@ -225,7 +228,6 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
   const [rangeDays, setRangeDays] = useState(30);
 
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
@@ -269,49 +271,102 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
   const [holidayName, setHolidayName] = useState("");
   const [holidayDate, setHolidayDate] = useState("");
   const [resourceName, setResourceName] = useState("");
-  const [resourceType, setResourceType] = useState("Styling Station");
+  const resourceType = "Styling Station";
   const [resourceCapacity, setResourceCapacity] = useState(1);
 
   const loadAll = useCallback(async () => {
-    const [ovRes, liveRes, apRes, svRes, stRes, cuRes, seRes, noRes, cmRes, usRes] =
-      await Promise.all([
-        fetch(`/api/admin/overview?days=${rangeDays}`),
-        fetch("/api/admin/live"),
+    const requests: Promise<void>[] = [
+      fetch("/api/admin/notifications")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) {
+            setNotifications(d.notifications ?? []);
+            setUnreadCount(d.unreadCount ?? 0);
+          }
+        }),
+    ];
+
+    if (tab === "overview") {
+      requests.push(
+        fetch(`/api/admin/overview?days=${rangeDays}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setOverview(d)),
+        fetch("/api/admin/services")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.categories) {
+              setCategories(d.categories);
+              const firstSvc = d.categories.flatMap((c: CategoryWithServices) => c.services)[0];
+              if (firstSvc && !walkInServiceId) setWalkInServiceId(firstSvc.id);
+            }
+          })
+      );
+    } else if (tab === "live") {
+      requests.push(
+        fetch("/api/admin/live")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setLiveData(d))
+      );
+    } else if (tab === "appointments") {
+      requests.push(
         fetch(
           `/api/admin/appointments?${new URLSearchParams({
             ...(apptStatusFilter ? { status: apptStatusFilter } : {}),
             ...(apptSearch ? { q: apptSearch } : {}),
           }).toString()}`
-        ),
-        fetch("/api/admin/services"),
-        fetch("/api/admin/staff"),
-        fetch(`/api/admin/customers?q=${encodeURIComponent(customerSearch)}`),
-        fetch("/api/admin/settings"),
-        fetch("/api/admin/notifications"),
-        fetch("/api/admin/cms"),
-        fetch("/api/admin/users"),
-      ]);
+        )
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setAppointments(d.appointments ?? []))
+      );
+    } else if (tab === "services") {
+      requests.push(
+        fetch("/api/admin/services")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setCategories(d.categories ?? [])),
+        fetch("/api/admin/staff")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setStaff(d.staff ?? [])),
+        fetch("/api/admin/settings")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setSettingsData(d)),
+        fetch("/api/admin/cms")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setCmsData(d))
+      );
+    } else if (tab === "staff") {
+      requests.push(
+        fetch("/api/admin/staff")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setStaff(d.staff ?? []))
+      );
+    } else if (tab === "customers") {
+      requests.push(
+        fetch(`/api/admin/customers?q=${encodeURIComponent(customerSearch)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setCustomers(d.customers ?? []))
+      );
+    } else if (tab === "settings") {
+      requests.push(
+        fetch("/api/admin/settings")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setSettingsData(d))
+      );
+    } else if (tab === "users" || tab === "security") {
+      requests.push(
+        fetch("/api/admin/users")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setUsersData(d))
+      );
+    } else if (tab !== "notifications") {
+      requests.push(
+        fetch("/api/admin/cms")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => d && setCmsData(d))
+      );
+    }
 
-    if (ovRes.ok) setOverview(await ovRes.json());
-    if (liveRes.ok) setLiveData(await liveRes.json());
-    if (apRes.ok) setAppointments((await apRes.json()).appointments ?? []);
-    if (svRes.ok) {
-      const data = await svRes.json();
-      setCategories(data.categories ?? []);
-      const firstSvc = data.categories?.flatMap((c: CategoryWithServices) => c.services)[0];
-      if (firstSvc && !walkInServiceId) setWalkInServiceId(firstSvc.id);
-    }
-    if (stRes.ok) setStaff((await stRes.json()).staff ?? []);
-    if (cuRes.ok) setCustomers((await cuRes.json()).customers ?? []);
-    if (seRes.ok) setSettingsData(await seRes.json());
-    if (noRes.ok) {
-      const nData = await noRes.json();
-      setNotifications(nData.notifications ?? []);
-      setUnreadCount(nData.unreadCount ?? 0);
-    }
-    if (cmRes.ok) setCmsData(await cmRes.json());
-    if (usRes.ok) setUsersData(await usRes.json());
-  }, [rangeDays, apptSearch, apptStatusFilter, customerSearch, walkInServiceId]);
+    await Promise.all(requests);
+  }, [tab, rangeDays, apptSearch, apptStatusFilter, customerSearch, walkInServiceId]);
 
   useEffect(() => {
     loadAll();
@@ -513,7 +568,7 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
     NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === tab)?.label ?? "Dashboard";
 
   return (
-    <div className={`min-h-screen flex ${darkMode ? "bg-[#1C1816] text-[#F9F6F0]" : "bg-[#F9F6F0] text-[#49260F]"}`}>
+    <div className="min-h-screen flex bg-[#F9F6F0] text-[#49260F]">
       {/* Collapsible Left Sidebar */}
       <aside
         className={`${
@@ -658,15 +713,6 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
 
             <button
               type="button"
-              aria-label="Toggle theme"
-              onClick={() => setDarkMode((d) => !d)}
-              className="p-2 border border-[#DFD5CA] hover:border-[#49260F]"
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-
-            <button
-              type="button"
               onClick={loadAll}
               aria-label="Refresh data"
               className="p-2 border border-[#DFD5CA] hover:border-[#49260F]"
@@ -761,6 +807,16 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
           {/* OVERVIEW & REPORTS */}
           {tab === "overview" && overview && (
             <div className="space-y-6 text-[#49260F]">
+              <div className="bg-white border border-[#DFD5CA] p-4 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] uppercase tracking-[0.16em] text-[#75675E]">Quick Actions</span>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <button type="button" onClick={() => setWalkInOpen(true)} className="px-3 py-1.5 bg-[#49260F] text-[#F9F6F0]">+ Appointment</button>
+                  <button type="button" onClick={() => setTab("services")} className="px-3 py-1.5 border border-[#DFD5CA] hover:border-[#49260F]">Manage Services</button>
+                  <button type="button" onClick={() => setTab("media")} className="px-3 py-1.5 border border-[#DFD5CA] hover:border-[#49260F]">Upload Media</button>
+                  <button type="button" onClick={() => setTab("live")} className="px-3 py-1.5 border border-[#DFD5CA] hover:border-[#49260F]">Live Salon</button>
+                  <button type="button" onClick={() => setTab("notifications")} className="px-3 py-1.5 border border-[#DFD5CA] hover:border-[#49260F]">Notifications ({unreadCount})</button>
+                </div>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="font-serif text-3xl">Business Overview &amp; Analytics</h1>
                 <select
@@ -975,33 +1031,14 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
 
           {/* SERVICES */}
           {tab === "services" && (
-            <div className="space-y-4 text-[#49260F]">
-              {categories.map((cat) => (
-                <div key={cat.id} className="bg-white border border-[#DFD5CA] p-6 space-y-3">
-                  <h2 className="font-serif text-2xl">{cat.name}</h2>
-                  <div className="divide-y divide-[#DFD5CA]">
-                    {cat.services.map((svc) => (
-                      <div key={svc.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-                        <div>
-                          <p className="font-medium">{svc.name}</p>
-                          <p className="text-xs text-[#75675E]">
-                            {svc.priceCents !== null ? `$${(svc.priceCents / 100).toFixed(2)}` : "Consultation"} ·{" "}
-                            {svc.durationMinutes !== null ? `${svc.durationMinutes} min` : "Unset"}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => toggleServiceFlag(svc.id, "onlineBookingEnabled", !svc.onlineBookingEnabled)}
-                          className={`px-3 py-1.5 text-xs border ${svc.onlineBookingEnabled ? "bg-[#49260F] text-[#F9F6F0] border-[#49260F]" : "bg-[#F9F6F0] border-[#DFD5CA]"}`}
-                        >
-                          {svc.onlineBookingEnabled ? "Online Booking On" : "Online Booking Off"}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ServicesManagerPanel
+              categories={categories as unknown as AdminCategoryGroup[]}
+              staff={staff}
+              resources={settingsData?.resources ?? []}
+              mediaLibrary={cmsData?.media ?? []}
+              onRefresh={loadAll}
+              onNotice={setNotice}
+            />
           )}
 
           {/* STAFF */}
