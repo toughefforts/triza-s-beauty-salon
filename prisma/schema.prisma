@@ -11,6 +11,7 @@ enum UserRole {
   ADMINISTRATOR
   RECEPTIONIST
   SPECIALIST
+  CONTENT_MANAGER
 }
 
 enum PriceType {
@@ -78,6 +79,11 @@ enum NotificationType {
   UPCOMING_APPOINTMENT
   RESOURCE_CONFLICT
   SYSTEM_JOB_FAILED
+  NEW_ENQUIRY
+  NEW_REVIEW
+  CONTENT_UPDATED
+  BACKUP_COMPLETED
+  SECURITY_EVENT
 }
 
 model Business {
@@ -573,18 +579,22 @@ model PaymentRecord {
 }
 
 model Notification {
-  id        String           @id @default(cuid())
-  userId    String?
-  type      NotificationType
-  title     String
-  message   String
-  entityId  String?
-  isRead    Boolean          @default(false)
-  createdAt DateTime         @default(now())
+  id         String           @id @default(cuid())
+  userId     String?
+  type       NotificationType
+  category   String           @default("BOOKING")
+  priority   String           @default("NORMAL")
+  title      String
+  message    String
+  entityId   String?
+  actionUrl  String?
+  isRead     Boolean          @default(false)
+  isArchived Boolean          @default(false)
+  createdAt  DateTime         @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  @@index([isRead, createdAt])
+  @@index([isRead, isArchived, createdAt])
 }
 
 model AuditLog {
@@ -609,4 +619,148 @@ model IdempotencyRecord {
   statusCode   Int
   expiresAt    DateTime @db.Timestamptz(3)
   createdAt    DateTime @default(now())
+}
+
+model ContactEnquiry {
+  id           String   @id @default(cuid())
+  type         String   @default("contact")
+  name         String
+  email        String
+  phone        String
+  subject      String?
+  message      String
+  status       String   @default("NEW") // NEW | IN_PROGRESS | RESOLVED | ARCHIVED
+  assignedTo   String?
+  internalNote String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model ReviewRecord {
+  id          String   @id @default(cuid())
+  authorName  String
+  source      String   @default("FIRST_PARTY") // FIRST_PARTY | GOOGLE | VERIFIED_CLIENT
+  rating      Int      @default(5)
+  quote       String
+  serviceName String?
+  isVerified  Boolean  @default(false)
+  isPublished Boolean  @default(false)
+  isFeatured  Boolean  @default(false)
+  adminReply  String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
+model Promotion {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  title          String
+  description    String
+  discountType   String    @default("PERCENT") // PERCENT | FIXED_CENTS
+  discountValue  Int
+  minSpendCents  Int       @default(0)
+  maxRedemptions Int?
+  usedCount      Int       @default(0)
+  startsAt       DateTime? @db.Timestamptz(3)
+  endsAt         DateTime? @db.Timestamptz(3)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model ArticleRecord {
+  id           String    @id @default(cuid())
+  slug         String    @unique
+  title        String
+  excerpt      String
+  contentHtml  String
+  category     String    @default("Hair Care")
+  tags         String?
+  imageUrl     String?
+  authorName   String    @default("Triza’s Editorial Team")
+  status       String    @default("DRAFT") // DRAFT | SCHEDULED | PUBLISHED | ARCHIVED
+  publishedAt  DateTime? @db.Timestamptz(3)
+  scheduledFor DateTime? @db.Timestamptz(3)
+  seoTitle     String?
+  seoDesc      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model MediaAsset {
+  id          String   @id @default(cuid())
+  filename    String
+  url         String   @unique
+  title       String
+  altText     String
+  caption     String?
+  category    String   @default("Gallery")
+  mimeType    String   @default("image/webp")
+  sizeBytes   Int      @default(0)
+  width       Int?
+  height      Int?
+  isFeatured  Boolean  @default(false)
+  isPublished Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category, isPublished, sortOrder])
+}
+
+model SiteContentBlock {
+  id          String   @id @default(cuid())
+  sectionKey  String   @unique // e.g., hero, about, contact, footer, intro
+  title       String
+  contentJson String
+  status      String   @default("PUBLISHED") // DRAFT | PUBLISHED
+  version     Int      @default(1)
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  revisions SiteContentRevision[]
+}
+
+model SiteContentRevision {
+  id          String   @id @default(cuid())
+  blockId     String
+  version     Int
+  contentJson String
+  changedBy   String?
+  createdAt   DateTime @default(now())
+
+  block SiteContentBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@index([blockId, version])
+}
+
+model SeoSetting {
+  id           String   @id @default(cuid())
+  path         String   @unique
+  title        String
+  description  String
+  ogTitle      String?
+  ogDesc       String?
+  ogImage      String?
+  canonicalUrl String?
+  noIndex      Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+}
+
+model BackupRecord {
+  id        String   @id @default(cuid())
+  filename  String
+  status    String   @default("COMPLETED") // COMPLETED | FAILED
+  sizeBytes Int      @default(0)
+  note      String?
+  createdBy String?
+  createdAt DateTime @default(now())
 }

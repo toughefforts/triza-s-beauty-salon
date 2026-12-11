@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { checkDatabaseHealth, prisma } from "@/lib/db";
+import { emitAdminNotification } from "@/lib/booking/events";
 
 const contactPayloadSchema = z.object({
   type: z.enum(["contact", "booking-request"]).default("contact"),
@@ -48,8 +50,54 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    // In production, forward to Resend / SendGrid / SMTP using process.env.RESEND_API_KEY
-    // Avoid logging PII in production logs.
+    // Persist enquiry and generate admin notification when DB is available
+    const health = await checkDatabaseHealth();
+    if (health.ok) {
+      const subjectParts = [parsed.data.category, parsed.data.treatment].filter(Boolean);
+      const subject = subjectParts.length > 0 ? subjectParts.join(" — ") : "Website Enquiry";
+      const messageBody = [
+        parsed.data.message || "",
+        parsed.data.preferredDate ? `Preferred Date: ${parsed.data.preferredDate}` : "",
+        parsed.data.preferredTimeWindow ? `Preferred Window: ${parsed.data.preferredTimeWindow}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const enquiry = await prisma.contactEnquiry.create({
+        data: {
+          type: parsed.data.type,
+          name: parsed.data.name,
+          email: parsed.data.email.toLowerCase(),
+          phone: parsed.data.phone,
+          subject,
+          message: messageBody || subject,
+          status: "NEW",
+        },
+      });
+
+      const notif = await prisma.notification.create({
+        data: {
+          type: "NEW_ENQUIRY",
+          category: "WEBSITE",
+          priority: "NORMAL",
+          title: `New Enquiry from ${parsed.data.name}`,
+          message: `${subject} — ${parsed.data.phone}`,
+          entityId: enquiry.id,
+          actionUrl: "/admin?tab=enquiries",
+        },
+      });
+
+      emitAdminNotification({
+        id: notif.id,
+        type: notif.type,
+        category: notif.category,
+        priority: notif.priority,
+        title: notif.title,
+        message: notif.message,
+        actionUrl: notif.actionUrl,
+      });
+    }
+
     return NextResponse.json({
       ok: true,
       message:

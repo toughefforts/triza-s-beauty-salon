@@ -59,4 +59,25 @@ export function emitAvailabilityChanged(reason: string, dateStr?: string) {
     timestamp: new Date().toISOString(),
   };
   bookingEventBus.emit("availability-changed", payload);
+  bookingEventBus.emit("admin-notification", {
+    type: "AVAILABILITY",
+    reason,
+    dateStr,
+    timestamp: payload.timestamp,
+  });
+}
+
+export function emitAdminNotification(notification: {
+  id?: string;
+  type: string;
+  category?: string;
+  priority?: string;
+  title: string;
+  message: string;
+  actionUrl?: string | null;
+}) {
+  bookingEventBus.emit("admin-notification", {
+    ...notification,
+    timestamp: new Date().toISOString(),
+  });
 }
