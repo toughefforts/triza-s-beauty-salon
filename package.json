@@ -2,10 +2,14 @@
   "name": "trizas-beauty-salon",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19.0 <26"
+  },
   "scripts": {
     "dev": "node scripts/dev-with-db.mjs",
     "dev:next": "next dev",
     "build": "next build",
+    "build:render": "npx prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
@@ -13,6 +17,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
+    "db:seed:prod": "tsx prisma/seed.ts",
     "db:local": "node scripts/local-postgres.mjs"
   },
   "dependencies": {

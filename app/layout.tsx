@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 import { BUSINESS_CONFIG } from "@/config/business";
-import { getBeautySalonJsonLd } from "@/lib/schema";
+import { getBeautySalonJsonLd, getWebSiteJsonLd } from "@/lib/schema";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
@@ -34,13 +34,11 @@ export const metadata: Metadata = {
     "Discover hair styling, eyebrow threading, facials, nail care and waxing at Triza’s Beauty Salon in Jersey City, NJ. Explore services and book your appointment.",
   icons: {
     icon: [
-      { url: "/images/brand/trizas-monogram-icon-32.png?v=2", sizes: "32x32", type: "image/png" },
-      { url: "/images/brand/trizas-monogram-icon-192.png?v=2", sizes: "192x192", type: "image/png" },
-      { url: "/images/brand/trizas-monogram-favicon.png?v=2", sizes: "512x512", type: "image/png" },
+      { url: "/images/brand/trizas-beauty-salon-favicon.png?v=3", type: "image/png" },
     ],
-    shortcut: "/images/brand/trizas-monogram-icon-32.png?v=2",
+    shortcut: "/images/brand/trizas-beauty-salon-favicon.png?v=3",
     apple: [
-      { url: "/images/brand/trizas-apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
+      { url: "/images/brand/trizas-beauty-salon-favicon.png?v=3", type: "image/png" },
     ],
   },
 };
@@ -51,6 +49,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const salonJsonLd = getBeautySalonJsonLd();
+  const websiteJsonLd = getWebSiteJsonLd();
 
   return (
     <html lang="en" className={`${cormorant.variable} ${manrope.variable}`} suppressHydrationWarning>
@@ -74,6 +73,10 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(salonJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
 
         <Header />

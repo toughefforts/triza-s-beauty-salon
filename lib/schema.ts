@@ -1,8 +1,26 @@
 import { BUSINESS_CONFIG } from "@/config/business";
 import { JournalArticle, ServiceCategory } from "@/types/salon";
 
+export function getWebSiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${BUSINESS_CONFIG.siteUrl}/#website`,
+    name: BUSINESS_CONFIG.name,
+    url: BUSINESS_CONFIG.siteUrl,
+    inLanguage: BUSINESS_CONFIG.language,
+    publisher: {
+      "@id": `${BUSINESS_CONFIG.siteUrl}/#beautysalon`,
+    },
+  };
+}
+
 export function getBeautySalonJsonLd() {
   const loc = BUSINESS_CONFIG.primaryLocation;
+  const sameAs = [
+    ...BUSINESS_CONFIG.socials.map((s) => s.href),
+    BUSINESS_CONFIG.booking.googleBusinessProfileUrl,
+  ].filter(Boolean);
 
   return {
     "@context": "https://schema.org",
@@ -12,9 +30,12 @@ export function getBeautySalonJsonLd() {
     description: BUSINESS_CONFIG.description,
     url: BUSINESS_CONFIG.siteUrl,
     telephone: loc.phone,
+    email: BUSINESS_CONFIG.contact.email,
     priceRange: "$$",
+    currenciesAccepted: BUSINESS_CONFIG.currency,
     image: `${BUSINESS_CONFIG.siteUrl}/images/hero/trizas-beauty-salon-jersey-city-hero.webp`,
     logo: `${BUSINESS_CONFIG.siteUrl}/images/brand/trizas-beauty-salon-logo.png`,
+    sameAs,
     address: {
       "@type": "PostalAddress",
       streetAddress: `${loc.street}, ${loc.suite}`,

@@ -4,6 +4,7 @@ function formatIcsUtc(date: Date): string {
 
 function escapeIcsText(text: string): string {
   return text
+    .replace(/\r/g, "")
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")

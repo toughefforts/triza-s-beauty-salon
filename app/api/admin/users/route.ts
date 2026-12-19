@@ -40,7 +40,7 @@ export async function GET() {
   ]);
 
   return NextResponse.json({
-    dbHealth: health,
+    dbHealth: { ok: health.ok },
     users,
     auditLogs,
     backups,
@@ -140,8 +140,10 @@ export async function POST(request: Request) {
     }
 
     if (d.action === "create_backup") {
-      // Export structured JSON backup into private backups/ directory (never inside public/)
-      const backupsDir = path.join(process.cwd(), "backups");
+      // Export structured JSON backup into private backups directory (never inside public/)
+      const backupsDir = process.env.BACKUP_DIR
+        ? path.resolve(process.env.BACKUP_DIR)
+        : path.join(process.cwd(), "backups");
       fs.mkdirSync(backupsDir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       const filename = `trizas-backup-${stamp}.json`;
@@ -178,7 +180,7 @@ export async function POST(request: Request) {
         null,
         2
       );
-      fs.writeFileSync(fullPath, snapshot, "utf8");
+      fs.writeFileSync(fullPath, snapshot, { encoding: "utf8", mode: 0o600 });
 
       const record = await prisma.backupRecord.create({
         data: {

@@ -152,8 +152,9 @@ export async function DELETE(request: Request) {
 
   await prisma.mediaAsset.delete({ where: { id } });
   if (asset.url.startsWith("/uploads/media/")) {
-    const filePath = path.join(process.cwd(), "public", asset.url);
-    if (fs.existsSync(filePath)) {
+    const uploadsDir = path.resolve(process.cwd(), "public", "uploads", "media");
+    const filePath = path.resolve(process.cwd(), "public", asset.url.replace(/^\/+/, ""));
+    if (filePath.startsWith(uploadsDir + path.sep) && fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
   }

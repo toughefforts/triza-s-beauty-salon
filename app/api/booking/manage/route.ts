@@ -8,46 +8,68 @@ import {
   rescheduleAppointmentByToken,
 } from "@/lib/booking/booking-service";
 import { formatTimeInZone, formatUsDateInZone } from "@/lib/booking/timezone";
+import { checkRateLimit, getClientIp } from "@/lib/security";
+
+const PRIVATE_NO_STORE = { "Cache-Control": "private, no-store, no-cache, must-revalidate" };
 
 export async function GET(request: Request) {
+  const limit = checkRateLimit("booking-manage-get", getClientIp(request), 25, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a moment." },
+      { status: 429, headers: { ...PRIVATE_NO_STORE, "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   const health = await checkDatabaseHealth();
   if (!health.ok) {
-    return NextResponse.json({ error: "Service temporarily unavailable." }, { status: 503 });
+    return NextResponse.json(
+      { error: "Service temporarily unavailable." },
+      { status: 503, headers: PRIVATE_NO_STORE }
+    );
   }
 
   const token = new URL(request.url).searchParams.get("token") ?? "";
-  if (!token) return NextResponse.json({ error: "Missing appointment token." }, { status: 400 });
+  if (!token) {
+    return NextResponse.json(
+      { error: "Missing appointment token." },
+      { status: 400, headers: PRIVATE_NO_STORE }
+    );
+  }
 
   try {
     const appt = await getAppointmentByToken(token);
-    return NextResponse.json({
-      publicRef: appt.publicRef,
-      status: appt.status,
-      dateLabel: formatUsDateInZone(appt.startAt),
-      startTimeLabel: formatTimeInZone(appt.startAt),
-      endTimeLabel: formatTimeInZone(appt.endAt),
-      totalDurationMinutes: appt.totalDurationMinutes,
-      totalPriceCents: appt.totalPriceCents,
-      customer: appt.customer,
-      location: {
-        name: appt.location.name,
-        street: appt.location.street,
-        suite: appt.location.suite,
-        city: appt.location.city,
-        state: appt.location.state,
-        zip: appt.location.zip,
-        primaryPhone: appt.location.primaryPhone,
-        googleMapsUrl: appt.location.googleMapsUrl,
+    return NextResponse.json(
+      {
+        publicRef: appt.publicRef,
+        status: appt.status,
+        dateLabel: formatUsDateInZone(appt.startAt),
+        startTimeLabel: formatTimeInZone(appt.startAt),
+        endTimeLabel: formatTimeInZone(appt.endAt),
+        totalDurationMinutes: appt.totalDurationMinutes,
+        totalPriceCents: appt.totalPriceCents,
+        customer: appt.customer,
+        location: {
+          name: appt.location.name,
+          street: appt.location.street,
+          suite: appt.location.suite,
+          city: appt.location.city,
+          state: appt.location.state,
+          zip: appt.location.zip,
+          primaryPhone: appt.location.primaryPhone,
+          googleMapsUrl: appt.location.googleMapsUrl,
+        },
+        items: appt.items.map((item) => ({
+          id: item.id,
+          serviceId: item.serviceId,
+          serviceName: item.serviceNameSnap,
+          durationMinutes: item.durationMinSnap,
+          priceCents: item.priceCentsSnap,
+          staffName: item.staff?.name ?? "Assigned Specialist",
+        })),
       },
-      items: appt.items.map((item) => ({
-        id: item.id,
-        serviceId: item.serviceId,
-        serviceName: item.serviceNameSnap,
-        durationMinutes: item.durationMinSnap,
-        priceCents: item.priceCentsSnap,
-        staffName: item.staff?.name ?? "Assigned Specialist",
-      })),
-    });
+      { headers: PRIVATE_NO_STORE }
+    );
   } catch (err) {
     if (err instanceof BookingError) {
       return NextResponse.json({ error: err.message }, { status: err.statusCode });
@@ -63,8 +85,16 @@ const rescheduleSchema = z.object({
 });
 
 export async function PATCH(request: Request) {
+  const limit = checkRateLimit("booking-manage-mut", getClientIp(request), 15, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a moment." },
+      { status: 429, headers: { ...PRIVATE_NO_STORE, "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   const health = await checkDatabaseHealth();
-  if (!health.ok) return NextResponse.json({ error: "Service unavailable." }, { status: 503 });
+  if (!health.ok) return NextResponse.json({ error: "Service unavailable." }, { status: 503, headers: PRIVATE_NO_STORE });
 
   try {
     const body = await request.json();
@@ -87,8 +117,16 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const limit = checkRateLimit("booking-manage-mut", getClientIp(request), 15, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a moment." },
+      { status: 429, headers: { ...PRIVATE_NO_STORE, "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   const health = await checkDatabaseHealth();
-  if (!health.ok) return NextResponse.json({ error: "Service unavailable." }, { status: 503 });
+  if (!health.ok) return NextResponse.json({ error: "Service unavailable." }, { status: 503, headers: PRIVATE_NO_STORE });
 
   const token = new URL(request.url).searchParams.get("token") ?? "";
   if (!token) return NextResponse.json({ error: "Missing appointment token." }, { status: 400 });

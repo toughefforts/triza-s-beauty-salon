@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,6 +28,23 @@ export function Header() {
   const [activePreviewSlug, setActivePreviewSlug] = useState(SERVICE_CATEGORIES[0].slug);
   const headerRef = useRef<HTMLElement | null>(null);
   const megaRef = useRef<HTMLDivElement | null>(null);
+  const prefetchedRef = useRef<Set<string>>(new Set());
+
+  const prefetchRoute = useCallback(
+    (href: string) => {
+      if (!href || href === pathname || prefetchedRef.current.has(href)) return;
+      prefetchedRef.current.add(href);
+      router.prefetch(href);
+    },
+    [pathname, router]
+  );
+
+  const prefetchServiceCategories = useCallback(() => {
+    prefetchRoute("/services");
+    for (const cat of SERVICE_CATEGORIES) {
+      prefetchRoute(`/services/${cat.slug}`);
+    }
+  }, [prefetchRoute]);
 
   useEffect(() => {
     const el = headerRef.current;
@@ -100,12 +117,20 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    const routesToPrefetch = ["/book", "/services", "/gallery", "/about", "/contact"];
+    const routesToPrefetch = [
+      "/book",
+      "/services",
+      "/about",
+      "/gallery",
+      "/reviews",
+      "/journal",
+      "/contact",
+      "/locations",
+      "/",
+    ];
     const prefetchAll = () => {
       for (const route of routesToPrefetch) {
-        if (route !== pathname) {
-          router.prefetch(route);
-        }
+        prefetchRoute(route);
       }
     };
     const win = window as Window & {
@@ -113,12 +138,12 @@ export function Header() {
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof win.requestIdleCallback === "function") {
-      const idleId = win.requestIdleCallback(prefetchAll, { timeout: 1200 });
+      const idleId = win.requestIdleCallback(prefetchAll, { timeout: 800 });
       return () => win.cancelIdleCallback?.(idleId);
     }
-    const timer = window.setTimeout(prefetchAll, 300);
+    const timer = window.setTimeout(prefetchAll, 150);
     return () => window.clearTimeout(timer);
-  }, [pathname, router]);
+  }, [prefetchRoute]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -179,6 +204,10 @@ export function Header() {
               <span aria-hidden="true" className="hidden sm:inline-block h-3 w-px bg-[#F9F6F0]/25" />
               <Link
                 href={BUSINESS_CONFIG.announcement.ctaHref}
+                prefetch={true}
+                onMouseEnter={() => prefetchRoute(BUSINESS_CONFIG.announcement.ctaHref)}
+                onFocus={() => prefetchRoute(BUSINESS_CONFIG.announcement.ctaHref)}
+                onTouchStart={() => prefetchRoute(BUSINESS_CONFIG.announcement.ctaHref)}
                 onClick={() => trackEvent("book_appointment_click", { location: "announcement_bar" })}
                 className="hidden sm:inline-flex items-center gap-1 text-[#C9974D] hover:text-[#F9F6F0] transition-colors font-medium"
               >
@@ -202,6 +231,10 @@ export function Header() {
           {/* Original Triza's Beauty Salon Logo */}
           <Link
             href="/"
+            prefetch={true}
+            onMouseEnter={() => prefetchRoute("/")}
+            onFocus={() => prefetchRoute("/")}
+            onTouchStart={() => prefetchRoute("/")}
             aria-label={`${BUSINESS_CONFIG.name} — Return to homepage`}
             className="header-brand shrink-0 flex items-center focus-visible:outline-2"
           >
@@ -221,6 +254,10 @@ export function Header() {
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-9">
             <Link
               href="/"
+              prefetch={true}
+              onMouseEnter={() => prefetchRoute("/")}
+              onFocus={() => prefetchRoute("/")}
+              onTouchStart={() => prefetchRoute("/")}
               className={`header-nav-item group relative text-xs uppercase tracking-[0.16em] py-1 transition-colors ${
                 pathname === "/"
                   ? "text-[#49260F] font-semibold"
@@ -238,6 +275,10 @@ export function Header() {
 
             <Link
               href="/about"
+              prefetch={true}
+              onMouseEnter={() => prefetchRoute("/about")}
+              onFocus={() => prefetchRoute("/about")}
+              onTouchStart={() => prefetchRoute("/about")}
               className={`header-nav-item group relative text-xs uppercase tracking-[0.16em] py-1 transition-colors ${
                 pathname === "/about"
                   ? "text-[#49260F] font-semibold"
@@ -258,7 +299,13 @@ export function Header() {
               type="button"
               aria-expanded={megaOpen}
               aria-controls="services-mega-menu"
-              onClick={() => setMegaOpen((prev) => !prev)}
+              onMouseEnter={prefetchServiceCategories}
+              onFocus={prefetchServiceCategories}
+              onTouchStart={prefetchServiceCategories}
+              onClick={() => {
+                prefetchServiceCategories();
+                setMegaOpen((prev) => !prev);
+              }}
               className={`header-nav-item group relative inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.16em] py-1 transition-colors cursor-pointer ${
                 pathname.startsWith("/services")
                   ? "text-[#49260F] font-semibold"
@@ -286,6 +333,10 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
+                  onMouseEnter={() => prefetchRoute(item.href)}
+                  onFocus={() => prefetchRoute(item.href)}
+                  onTouchStart={() => prefetchRoute(item.href)}
                   className={`header-nav-item group relative text-xs uppercase tracking-[0.16em] py-1 transition-colors ${
                     isActive
                       ? "text-[#49260F] font-semibold"
@@ -308,6 +359,10 @@ export function Header() {
           <div className="header-cta hidden lg:flex items-center">
             <Link
               href="/book"
+              prefetch={true}
+              onMouseEnter={() => prefetchRoute("/book")}
+              onFocus={() => prefetchRoute("/book")}
+              onTouchStart={() => prefetchRoute("/book")}
               onClick={() => trackEvent("book_appointment_click", { location: "header_cta" })}
               className="group inline-flex items-center gap-2 bg-[#49260F] text-[#F9F6F0] hover:bg-[#341908] px-6 py-3 text-xs uppercase tracking-[0.15em] font-medium transition-all duration-300 hover:-translate-y-0.5"
             >
@@ -324,7 +379,10 @@ export function Header() {
             type="button"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((prev) => !prev)}
+            onClick={() => {
+              prefetchServiceCategories();
+              setMobileOpen((prev) => !prev);
+            }}
             className="lg:hidden inline-flex items-center justify-center p-2 text-[#49260F] border border-[#DFD5CA]"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -345,8 +403,16 @@ export function Header() {
                   <Link
                     key={category.slug}
                     href={`/services/${category.slug}`}
-                    onMouseEnter={() => setActivePreviewSlug(category.slug)}
-                    onFocus={() => setActivePreviewSlug(category.slug)}
+                    prefetch={true}
+                    onMouseEnter={() => {
+                      setActivePreviewSlug(category.slug);
+                      prefetchRoute(`/services/${category.slug}`);
+                    }}
+                    onFocus={() => {
+                      setActivePreviewSlug(category.slug);
+                      prefetchRoute(`/services/${category.slug}`);
+                    }}
+                    onTouchStart={() => prefetchRoute(`/services/${category.slug}`)}
                     className="group block border-b border-[#DFD5CA]/70 pb-3 transition-colors hover:border-[#49260F]"
                   >
                     <div className="flex items-baseline justify-between">
@@ -365,6 +431,9 @@ export function Header() {
                 <div className="col-span-2 pt-2 flex items-center justify-between">
                   <Link
                     href="/services"
+                    prefetch={true}
+                    onMouseEnter={() => prefetchRoute("/services")}
+                    onFocus={() => prefetchRoute("/services")}
                     className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#49260F] font-medium hover:text-[#C9974D]"
                   >
                     <span>View Complete Service Directory</span>
@@ -395,6 +464,9 @@ export function Header() {
                   </div>
                   <Link
                     href={`/book?category=${previewService.slug}`}
+                    prefetch={true}
+                    onMouseEnter={() => prefetchRoute(`/book?category=${previewService.slug}`)}
+                    onFocus={() => prefetchRoute(`/book?category=${previewService.slug}`)}
                     className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-[#49260F] font-medium mt-4 hover:text-[#C9974D]"
                   >
                     <span>Book {previewService.shortTitle}</span>
@@ -430,6 +502,9 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
+                  onTouchStart={() => prefetchRoute(item.href)}
+                  onFocus={() => prefetchRoute(item.href)}
                   className="font-serif text-3xl text-[#49260F] border-b border-[#DFD5CA]/70 pb-2.5 flex items-center justify-between"
                 >
                   <span>{item.label}</span>
@@ -445,6 +520,9 @@ export function Header() {
                   <Link
                     key={cat.slug}
                     href={`/services/${cat.slug}`}
+                    prefetch={true}
+                    onTouchStart={() => prefetchRoute(`/services/${cat.slug}`)}
+                    onFocus={() => prefetchRoute(`/services/${cat.slug}`)}
                     className="text-xs text-[#24201D] bg-[#FFFFFF] border border-[#DFD5CA] px-3 py-2.5"
                   >
                     {cat.shortTitle}
@@ -457,6 +535,9 @@ export function Header() {
           <div className="pt-8 pb-20 space-y-3">
             <Link
               href="/book"
+              prefetch={true}
+              onTouchStart={() => prefetchRoute("/book")}
+              onFocus={() => prefetchRoute("/book")}
               onClick={() => trackEvent("book_appointment_click", { location: "mobile_menu" })}
               className="w-full inline-flex items-center justify-center gap-2 bg-[#49260F] text-[#F9F6F0] py-4 text-xs uppercase tracking-[0.16em] font-medium"
             >
