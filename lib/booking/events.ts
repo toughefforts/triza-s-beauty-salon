@@ -7,10 +7,12 @@ export interface AvailabilityChangeEvent {
 }
 
 const AVAILABILITY_CACHE_TTL_MS = 15_000;
+const CONTEXT_CACHE_TTL_MS = 30_000;
 
 const globalForEvents = globalThis as unknown as {
   bookingEventBus?: EventEmitter;
   availabilityCache?: Map<string, { data: unknown; expiresAt: number }>;
+  bookingContextCache?: { data: unknown; expiresAt: number };
 };
 
 export const bookingEventBus: EventEmitter =
@@ -47,8 +49,25 @@ export function setCachedAvailability(key: string, data: unknown) {
   });
 }
 
+export function getCachedBookingContext<T>(): T | null {
+  const entry = globalForEvents.bookingContextCache;
+  if (!entry || entry.expiresAt <= Date.now()) {
+    globalForEvents.bookingContextCache = undefined;
+    return null;
+  }
+  return entry.data as T;
+}
+
+export function setCachedBookingContext(data: unknown) {
+  globalForEvents.bookingContextCache = {
+    data,
+    expiresAt: Date.now() + CONTEXT_CACHE_TTL_MS,
+  };
+}
+
 export function invalidateAvailabilityCache() {
   availabilityCache.clear();
+  globalForEvents.bookingContextCache = undefined;
 }
 
 export function emitAvailabilityChanged(reason: string, dateStr?: string) {

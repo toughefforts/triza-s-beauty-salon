@@ -21,7 +21,9 @@ import { generateHighEntropyToken, generatePublicBookingRef, hashToken } from "@
 import {
   emitAvailabilityChanged,
   getCachedAvailability,
+  getCachedBookingContext,
   setCachedAvailability,
+  setCachedBookingContext,
 } from "@/lib/booking/events";
 
 export class BookingError extends Error {
@@ -35,6 +37,31 @@ export class BookingError extends Error {
 }
 
 async function getPrimaryBookingContext() {
+  const cached = getCachedBookingContext<{
+    business: NonNullable<Awaited<ReturnType<typeof prisma.business.findFirst>>>;
+    settings: NonNullable<
+      NonNullable<
+        Awaited<
+          ReturnType<
+            typeof prisma.business.findFirst<{
+              include: { settings: true };
+            }>
+          >
+        >
+      >["settings"]
+    >;
+    location: NonNullable<
+      Awaited<
+        ReturnType<
+          typeof prisma.location.findFirst<{
+            include: { hours: true; holidays: true; overrides: true };
+          }>
+        >
+      >
+    >;
+  }>();
+  if (cached) return cached;
+
   const business = await prisma.business.findFirst({
     include: {
       settings: true,
@@ -57,11 +84,13 @@ async function getPrimaryBookingContext() {
     );
   }
 
-  return {
+  const resolved = {
     business,
     settings: business.settings,
     location: business.locations[0],
   };
+  setCachedBookingContext(resolved);
+  return resolved;
 }
 
 async function loadSchedulingInputsForDay(

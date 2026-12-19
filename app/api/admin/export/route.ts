@@ -3,14 +3,9 @@ import { z } from "zod";
 import { checkDatabaseHealth, prisma } from "@/lib/db";
 import { getAuthenticatedUser, generatePublicBookingRef } from "@/lib/booking/auth";
 import { formatTimeInZone, formatUsDateInZone, zonedMinutesToUtcDate } from "@/lib/booking/timezone";
+import { sanitizeCsvCell } from "@/lib/security";
 
-function escapeCsvCell(value: string | number | null | undefined): string {
-  const str = String(value ?? "");
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
+const escapeCsvCell = sanitizeCsvCell;
 
 export async function GET(request: Request) {
   const user = await getAuthenticatedUser(["OWNER", "ADMINISTRATOR"]);

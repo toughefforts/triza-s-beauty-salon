@@ -25,9 +25,26 @@ export function generateHighEntropyToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString("base64url");
 }
 
+const globalForAuth = globalThis as unknown as {
+  devSessionSecret?: string;
+};
+
+function getSessionSecret(): string {
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET must be configured in production.");
+  }
+  if (!globalForAuth.devSessionSecret) {
+    globalForAuth.devSessionSecret = crypto.randomBytes(32).toString("hex");
+  }
+  return globalForAuth.devSessionSecret;
+}
+
 export function hashToken(rawToken: string): string {
-  const secret = process.env.SESSION_SECRET ?? "trizas-dev-secret-change-in-production";
-  return crypto.createHmac("sha256", secret).update(rawToken).digest("hex");
+  return crypto.createHmac("sha256", getSessionSecret()).update(rawToken).digest("hex");
 }
 
 export function generatePublicBookingRef(): string {

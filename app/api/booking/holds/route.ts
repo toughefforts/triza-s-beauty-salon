@@ -3,6 +3,7 @@ import { z } from "zod";
 import { checkDatabaseHealth, prisma } from "@/lib/db";
 import { BookingError, createTemporaryHold } from "@/lib/booking/booking-service";
 import { emitAvailabilityChanged } from "@/lib/booking/events";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 const holdSchema = z.object({
   dateStr: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -13,6 +14,15 @@ const holdSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit("booking-holds", ip, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many reservation requests. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   const health = await checkDatabaseHealth();
   if (!health.ok) {
     return NextResponse.json(

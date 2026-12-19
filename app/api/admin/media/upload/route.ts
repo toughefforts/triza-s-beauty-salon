@@ -58,13 +58,11 @@ export async function POST(request: Request) {
 
     const baseSlug = slugifyFilename(titleInput || file.name);
     const stamp = Date.now().toString(36);
-    let finalBuffer = rawBuffer;
-    let ext: string = detected === "jpeg" ? "jpg" : detected;
-    let mimeType = `image/${detected}`;
+    // Re-encode and strip metadata using sharp; reject malformed/spoofed image payloads
+    let finalBuffer: Buffer;
     let width: number | null = null;
     let height: number | null = null;
 
-    // Optimize to WebP using sharp if available
     try {
       const sharpMod = await import("sharp");
       const sharp = sharpMod.default;
@@ -76,16 +74,21 @@ export async function POST(request: Request) {
         .resize({ width: 1600, withoutEnlargement: true })
         .webp({ quality: 84 })
         .toBuffer();
-      ext = "webp";
-      mimeType = "image/webp";
     } catch {
-      // Fallback to validated original buffer if sharp is unavailable
+      return NextResponse.json(
+        { error: "Unable to process image file. Please upload a valid, uncorrupted image." },
+        { status: 400 }
+      );
     }
 
-    const safeFilename = `${baseSlug}-${stamp}.${ext}`;
-    const uploadsDir = path.join(process.cwd(), "public", "uploads", "media");
+    const safeFilename = `${baseSlug}-${stamp}.webp`;
+    const mimeType = "image/webp";
+    const uploadsDir = path.resolve(process.cwd(), "public", "uploads", "media");
     fs.mkdirSync(uploadsDir, { recursive: true });
-    const targetPath = path.join(uploadsDir, safeFilename);
+    const targetPath = path.resolve(uploadsDir, safeFilename);
+    if (!targetPath.startsWith(uploadsDir + path.sep)) {
+      return NextResponse.json({ error: "Invalid upload path." }, { status: 400 });
+    }
     fs.writeFileSync(targetPath, finalBuffer);
 
     const publicUrl = `/uploads/media/${safeFilename}`;

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -226,6 +226,7 @@ const NAV_GROUPS: {
 
 export function StudioManagerClient({ user }: { user: AdminUser }) {
   const router = useRouter();
+  const mainScrollRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<TabKey>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [rangeDays, setRangeDays] = useState(30);
@@ -564,6 +565,15 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
     }
   }
 
+  // Reset main content scroll position to top whenever switching admin modules
+  useEffect(() => {
+    if (mainScrollRef.current) {
+      mainScrollRef.current.scrollTo({ top: 0, behavior: "auto" });
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+    document.documentElement.scrollTop = 0;
+  }, [tab]);
+
   const currentTabLabel =
     NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === tab)?.label ?? "Dashboard";
 
@@ -592,7 +602,7 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-5">
+        <nav className="flex-1 p-3 space-y-5">
           {NAV_GROUPS.map((grp) => (
             <div key={grp.group} className="space-y-1">
               {sidebarOpen && (
@@ -626,9 +636,9 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div ref={mainScrollRef} className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar */}
-        <header className="bg-white border-b border-[#DFD5CA] px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 text-[#49260F]">
+        <header className="sticky top-0 z-30 bg-white border-b border-[#DFD5CA] px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 text-[#49260F]">
           <div>
             <p className="text-[10px] uppercase tracking-[0.16em] text-[#75675E]">
               Triza’s Studio Manager / {currentTabLabel}
@@ -848,7 +858,7 @@ export function StudioManagerClient({ user }: { user: AdminUser }) {
                 ].map((stat) => (
                   <div key={stat.label} className="bg-white border border-[#DFD5CA] p-4">
                     <p className="text-[10px] uppercase tracking-[0.14em] text-[#75675E]">{stat.label}</p>
-                    <p className="font-serif text-2xl text-[#49260F] mt-1">{stat.value}</p>
+                    <p className="font-serif text-2xl text-[#49260F] mt-1 tabular-nums">{stat.value}</p>
                   </div>
                 ))}
               </div>

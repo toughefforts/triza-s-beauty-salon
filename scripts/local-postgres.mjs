@@ -8,7 +8,7 @@ const rootDir = process.cwd();
 const envPath = path.join(rootDir, ".env");
 const dataDir = path.join(rootDir, ".pgdata");
 
-function isPortListening(port: number, host = "127.0.0.1"): Promise<boolean> {
+function isPortListening(port, host = "127.0.0.1") {
   return new Promise((resolve) => {
     const socket = net.createConnection({ port, host });
     socket.setTimeout(1000);

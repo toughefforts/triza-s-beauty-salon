@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ChevronDown, Menu, X, ArrowUpRight, Phone } from "lucide-react";
 import { BUSINESS_CONFIG } from "@/config/business";
@@ -21,6 +21,7 @@ const NAV_LINKS = [
 
 export function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -97,6 +98,27 @@ export function Header() {
       ctx?.revert();
     };
   }, []);
+
+  useEffect(() => {
+    const routesToPrefetch = ["/book", "/services", "/gallery", "/about", "/contact"];
+    const prefetchAll = () => {
+      for (const route of routesToPrefetch) {
+        if (route !== pathname) {
+          router.prefetch(route);
+        }
+      }
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(prefetchAll, { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(prefetchAll, 300);
+    return () => window.clearTimeout(timer);
+  }, [pathname, router]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -391,7 +413,7 @@ export function Header() {
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
-          className="lg:hidden fixed inset-0 top-[94px] z-50 bg-[#F9F6F0] overflow-y-auto px-6 py-8 flex flex-col justify-between"
+          className="lg:hidden fixed inset-0 top-24 z-50 bg-[#F9F6F0] overflow-y-auto px-6 py-8 flex flex-col justify-between"
         >
           <div className="space-y-6">
             <nav aria-label="Mobile main navigation" className="flex flex-col space-y-3">

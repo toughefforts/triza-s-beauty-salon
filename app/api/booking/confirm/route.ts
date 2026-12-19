@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkDatabaseHealth } from "@/lib/db";
 import { BookingError, confirmBookingFromHold } from "@/lib/booking/booking-service";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 const confirmSchema = z.object({
   holdToken: z.string().min(10),
@@ -15,6 +16,15 @@ const confirmSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit("booking-confirm", ip, 10, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many confirmation attempts. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   const health = await checkDatabaseHealth();
   if (!health.ok) {
     return NextResponse.json(

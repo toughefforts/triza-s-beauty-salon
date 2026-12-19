@@ -498,4 +498,86 @@ describe("Triza's Beauty Salon — Availability & Scheduling Engine", () => {
       }
     }
   }, 15000);
+
+  // 20. Single appointment only blocks its own interval on that date, never other dates or open slots
+  it("20. keeps other dates and non-overlapping slots green when one appointment exists", () => {
+    const staff = makeStaff({
+      occupiedReservations: [
+        {
+          startAt: zonedMinutesToUtcDate("2026-06-15", 690), // 11:30 AM
+          endAt: zonedMinutesToUtcDate("2026-06-15", 855), // 2:15 PM
+        },
+      ],
+    });
+
+    const ctxDay1 = makeCtx("2026-06-15");
+    const slotsDay1 = calculateDailyAvailableSlots({
+      ctx: ctxDay1,
+      services: [SERVICES.haircut],
+      staffList: [staff],
+      resources: [],
+    });
+    const statusDay1 = classifyCalendarDayStatus(ctxDay1, slotsDay1.length);
+    expect(statusDay1).toBe("green");
+    expect(slotsDay1.some((s) => s.startTimeLabel === "10:00 AM")).toBe(true);
+    expect(slotsDay1.some((s) => s.startTimeLabel === "11:30 AM")).toBe(false);
+    expect(slotsDay1.some((s) => s.startTimeLabel === "2:15 PM")).toBe(true);
+
+    const ctxDay2 = makeCtx("2026-06-16");
+    const slotsDay2 = calculateDailyAvailableSlots({
+      ctx: ctxDay2,
+      services: [SERVICES.haircut],
+      staffList: [staff],
+      resources: [],
+    });
+    const statusDay2 = classifyCalendarDayStatus(ctxDay2, slotsDay2.length);
+    expect(statusDay2).toBe("green");
+    expect(slotsDay2.some((s) => s.startTimeLabel === "11:30 AM")).toBe(true);
+  });
+
+  // 21. Independent service/staff/resource remains unaffected when another service/resource is occupied
+  it("21. keeps independent services with separate staff and resources available", () => {
+    const start11 = zonedMinutesToUtcDate("2026-06-15", 660);
+    const end1145 = zonedMinutesToUtcDate("2026-06-15", 705);
+
+    const hairChair: EngineResourceInput = {
+      id: "res-hair",
+      capacity: 1,
+      isActive: true,
+      occupiedReservations: [{ startAt: start11, endAt: end1145, quantity: 1 }],
+    };
+    const browStation: EngineResourceInput = {
+      id: "res-brows",
+      capacity: 1,
+      isActive: true,
+      occupiedReservations: [],
+    };
+    const hairSvc: EngineServiceInput = {
+      ...SERVICES.haircut,
+      requiredResources: [{ resourceId: "res-hair", quantity: 1 }],
+    };
+    const browSvc: EngineServiceInput = {
+      ...SERVICES.brows,
+      requiredResources: [{ resourceId: "res-brows", quantity: 1 }],
+    };
+
+    const stylist = makeStaff({
+      id: "stylist-1",
+      qualifiedServiceIds: [hairSvc.id],
+      occupiedReservations: [{ startAt: start11, endAt: end1145 }],
+    });
+    const browArtist = makeStaff({
+      id: "brow-1",
+      qualifiedServiceIds: [browSvc.id],
+      occupiedReservations: [],
+    });
+
+    const browSlots = calculateDailyAvailableSlots({
+      ctx: makeCtx("2026-06-15"),
+      services: [browSvc],
+      staffList: [stylist, browArtist],
+      resources: [hairChair, browStation],
+    });
+    expect(browSlots.some((s) => s.startTimeLabel === "11:00 AM")).toBe(true);
+  });
 });

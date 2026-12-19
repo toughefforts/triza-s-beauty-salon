@@ -554,9 +554,17 @@ export function CmsModulesPanel({ activeTab, data, onRefresh, onNotice }: Props)
     );
   }
 
+  const titleLen = seoTitle.trim().length;
+  const descLen = seoDesc.trim().length;
+
   return (
-    <div className="bg-white border border-[#DFD5CA] p-6 space-y-6">
-      <h2 className="font-serif text-2xl text-[#49260F]">SEO Metadata Management</h2>
+    <div className="bg-white border border-[#DFD5CA] p-6 space-y-6 text-[#49260F]">
+      <div>
+        <h2 className="font-serif text-2xl">SEO Metadata Management</h2>
+        <p className="text-xs text-[#75675E] mt-1">
+          Configure page titles, meta descriptions, and search previews. Character counts are guidance only.
+        </p>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -571,11 +579,40 @@ export function CmsModulesPanel({ activeTab, data, onRefresh, onNotice }: Props)
           Save SEO Metadata
         </button>
       </form>
+
+      {/* Live Search Result Preview */}
+      <div className="p-4 bg-[#F9F6F0] border border-[#DFD5CA] space-y-1.5">
+        <p className="text-[10px] uppercase tracking-[0.14em] text-[#75675E]">Search Result Preview</p>
+        <p className="text-xs text-[#75675E]">https://trizasbeautysalon.com{seoPath.startsWith("/") ? seoPath : `/${seoPath}`}</p>
+        <p className="text-lg font-medium text-[#1A0DAB]">
+          {seoTitle || "Triza’s Beauty Salon | Hair, Brows, Skin & Nails in Jersey City, NJ"}
+        </p>
+        <p className="text-xs text-[#545454] max-w-2xl">
+          {seoDesc || "Experience personalized haircuts, eyebrow threading, facials, manicures, and occasion makeup in Journal Square, Jersey City."}
+        </p>
+        <p className="text-[11px] text-[#75675E] pt-1">
+          Title length: {titleLen} chars {titleLen > 60 ? "(consider tightening)" : ""} · Description length: {descLen} chars {descLen > 160 ? "(may truncate)" : ""}
+        </p>
+      </div>
+
       <ul className="divide-y divide-[#DFD5CA] text-sm">
         {data.seo.map((s) => (
-          <li key={s.id} className="py-3">
-            <p className="font-medium text-[#49260F]">{s.path} — {s.title}</p>
-            <p className="text-xs text-[#75675E]">{s.description}</p>
+          <li key={s.id} className="py-3 flex justify-between gap-4">
+            <div>
+              <p className="font-medium text-[#49260F]">{s.path} — {s.title}</p>
+              <p className="text-xs text-[#75675E]">{s.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSeoPath(s.path);
+                setSeoTitle(s.title);
+                setSeoDesc(s.description);
+              }}
+              className="text-xs underline h-fit"
+            >
+              Edit
+            </button>
           </li>
         ))}
         {data.seo.length === 0 && <li className="py-3 text-xs text-[#75675E]">Using default SEO metadata from config.</li>}

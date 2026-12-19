@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
 import { IntroExperience } from "@/components/intro/IntroExperience";
+import { ScrollReset } from "@/components/layout/ScrollReset";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -32,8 +33,15 @@ export const metadata: Metadata = {
   description:
     "Discover hair styling, eyebrow threading, facials, nail care and waxing at Triza’s Beauty Salon in Jersey City, NJ. Explore services and book your appointment.",
   icons: {
-    icon: "/images/brand/trizas-beauty-salon-logo.png",
-    apple: "/images/brand/trizas-beauty-salon-logo.png",
+    icon: [
+      { url: "/images/brand/trizas-monogram-icon-32.png?v=2", sizes: "32x32", type: "image/png" },
+      { url: "/images/brand/trizas-monogram-icon-192.png?v=2", sizes: "192x192", type: "image/png" },
+      { url: "/images/brand/trizas-monogram-favicon.png?v=2", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/images/brand/trizas-monogram-icon-32.png?v=2",
+    apple: [
+      { url: "/images/brand/trizas-apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
+    ],
   },
 };
 
@@ -54,6 +62,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col bg-[#F9F6F0] text-[#24201D] font-sans">
+        <ScrollReset />
         <IntroExperience />
         <a
           href="#main-content"

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkDatabaseHealth, prisma } from "@/lib/db";
 import { emitAdminNotification } from "@/lib/booking/events";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 const contactPayloadSchema = z.object({
   type: z.enum(["contact", "booking-request"]).default("contact"),
@@ -16,21 +17,16 @@ const contactPayloadSchema = z.object({
   website: z.string().max(0).optional(), // Honeypot field
 });
 
-// Simple in-memory rate limiter per IP (per serverless instance)
-const requestLog = new Map<string, number[]>();
-
 export async function POST(request: Request) {
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const now = Date.now();
-    const recent = (requestLog.get(ip) ?? []).filter((ts) => now - ts < 60_000);
-    if (recent.length >= 6) {
+    const ip = getClientIp(request);
+    const limit = checkRateLimit("contact", ip, 6, 60_000);
+    if (!limit.allowed) {
       return NextResponse.json(
         { ok: false, error: "Too many requests. Please wait a moment or call the salon directly." },
-        { status: 429 }
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
       );
     }
-    requestLog.set(ip, [...recent, now]);
 
     const body = await request.json();
     const parsed = contactPayloadSchema.safeParse(body);

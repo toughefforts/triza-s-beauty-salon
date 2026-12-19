@@ -80,6 +80,7 @@ const SLIDE_INTERVAL_MS = 4200;
 
 export function HeroSection() {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState<Set<number>>(() => new Set([0]));
   const currentIdxRef = useRef(0);
   const sectionRef = useRef<HTMLElement | null>(null);
   const imageWrapRef = useRef<HTMLDivElement | null>(null);
@@ -174,9 +175,30 @@ export function HeroSection() {
     };
   }, []);
 
+  useEffect(() => {
+    const nextIdx = (activeSlide + 1) % HERO_PORTRAITS.length;
+    if (loadedSlides.has(nextIdx)) return;
+    const timer = window.setTimeout(() => {
+      setLoadedSlides((prev) => {
+        if (prev.has(nextIdx)) return prev;
+        const next = new Set(prev);
+        next.add(nextIdx);
+        return next;
+      });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [activeSlide, loadedSlides]);
+
   const transitionToSlide = useCallback((nextIdx: number) => {
     const prevIdx = currentIdxRef.current;
     if (nextIdx === prevIdx) return;
+
+    setLoadedSlides((prev) => {
+      if (prev.has(nextIdx)) return prev;
+      const next = new Set(prev);
+      next.add(nextIdx);
+      return next;
+    });
 
     const incoming = slideRefs.current[nextIdx];
     const outgoing = slideRefs.current[prevIdx];
@@ -366,15 +388,17 @@ export function HeroSection() {
                         idx === 0 ? "opacity-100 z-[2]" : "opacity-0 z-0 invisible"
                       }`}
                     >
-                      <Image
-                        src={portrait.src}
-                        alt={portrait.alt}
-                        fill
-                        priority={idx === 0}
-                        fetchPriority={idx === 0 ? "high" : "auto"}
-                        sizes="(max-width: 1024px) 100vw, 42vw"
-                        className="object-cover object-center"
-                      />
+                      {loadedSlides.has(idx) && (
+                        <Image
+                          src={portrait.src}
+                          alt={portrait.alt}
+                          fill
+                          priority={idx === 0}
+                          fetchPriority={idx === 0 ? "high" : "auto"}
+                          sizes="(max-width: 1024px) 100vw, 42vw"
+                          className="object-cover object-center"
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

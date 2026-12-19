@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkDatabaseHealth, prisma } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 const waitlistSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
@@ -14,6 +15,15 @@ const waitlistSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit("booking-waitlist", ip, 6, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many waitlist requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   const health = await checkDatabaseHealth();
   if (!health.ok) {
     return NextResponse.json(

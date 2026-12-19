@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkDatabaseHealth, prisma } from "@/lib/db";
 import { createAdminSession, verifyPassword } from "@/lib/booking/auth";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(8),
 });
-
-const loginAttemptMap = new Map<string, number[]>();
 
 export async function POST(request: Request) {
   const health = await checkDatabaseHealth();
@@ -19,13 +18,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const now = Date.now();
-  const recent = (loginAttemptMap.get(ip) ?? []).filter((ts) => now - ts < 15 * 60_000);
-  if (recent.length >= 10) {
+  const ip = getClientIp(request);
+  const ipLimit = checkRateLimit("admin-login-ip", ip, 10, 15 * 60_000);
+  if (!ipLimit.allowed) {
     return NextResponse.json(
       { error: "Too many login attempts. Please try again in 15 minutes." },
-      { status: 429 }
+      { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSeconds) } }
     );
   }
 
@@ -41,11 +39,10 @@ export async function POST(request: Request) {
     });
 
     if (!user || !user.isActive) {
-      loginAttemptMap.set(ip, [...recent, now]);
       return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
     }
 
-    if (user.lockedUntil && user.lockedUntil.getTime() > now) {
+    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       return NextResponse.json(
         { error: "Account temporarily locked due to repeated failed attempts." },
         { status: 423 }
@@ -54,13 +51,12 @@ export async function POST(request: Request) {
 
     const valid = verifyPassword(parsed.data.password, user.passwordHash);
     if (!valid) {
-      loginAttemptMap.set(ip, [...recent, now]);
       const nextFails = user.failedLogins + 1;
       await prisma.user.update({
         where: { id: user.id },
         data: {
           failedLogins: nextFails,
-          lockedUntil: nextFails >= 5 ? new Date(now + 15 * 60_000) : null,
+          lockedUntil: nextFails >= 5 ? new Date(Date.now() + 15 * 60_000) : null,
         },
       });
       return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });

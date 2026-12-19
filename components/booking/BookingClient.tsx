@@ -170,10 +170,14 @@ export function BookingClient({
   });
   const [monthDays, setMonthDays] = useState<DayAvailability[]>([]);
   const [loadingMonth, setLoadingMonth] = useState(false);
+  const [monthError, setMonthError] = useState<string | null>(null);
+  const [monthReloadToken, setMonthReloadToken] = useState(0);
   const [selectedDate, setSelectedDate] = useState<string>("");
   selectedDateRef.current = selectedDate;
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [dayError, setDayError] = useState<string | null>(null);
+  const [dayReloadToken, setDayReloadToken] = useState(0);
   const [periodFilter, setPeriodFilter] = useState<"all" | "morning" | "afternoon" | "evening">("all");
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
 
@@ -199,6 +203,42 @@ export function BookingClient({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+
+  const bookingTopRef = useRef<HTMLDivElement>(null);
+  const fullNameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const policyRef = useRef<HTMLInputElement>(null);
+
+  const scrollToBookingTop = () => {
+    if (typeof window === "undefined") return;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => {
+      const container = bookingTopRef.current;
+      if (!container) return;
+      const headerHeight = document.querySelector("header")?.getBoundingClientRect().height ?? 96;
+      const top = Math.max(
+        0,
+        container.getBoundingClientRect().top + window.scrollY - headerHeight - 16
+      );
+      window.scrollTo({
+        top,
+        behavior: prefersReduced ? "auto" : "smooth",
+      });
+    });
+  };
+
+  const advanceToStage = (nextStage: 1 | 2 | 3 | 4 | 5) => {
+    setStage(nextStage);
+    scrollToBookingTop();
+  };
+
+  const focusInvalidField = (el: HTMLElement | null) => {
+    if (!el || typeof window === "undefined") return;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "center" });
+    el.focus({ preventScroll: true });
+  };
 
   // Load initial catalog only when not provided by SSR
   useEffect(() => {
@@ -333,6 +373,7 @@ export function BookingClient({
 
     if (stage === 3 && cachedDays) {
       setMonthDays(cachedDays);
+      setMonthError(null);
       if (!selectedDateRef.current) {
         const firstAvail = cachedDays.find((d) => d.status === "green" || d.status === "amber");
         if (firstAvail) setSelectedDate(firstAvail.date);
@@ -340,6 +381,7 @@ export function BookingClient({
       setLoadingMonth(false);
     } else if (stage === 3) {
       setLoadingMonth(true);
+      setMonthError(null);
     }
 
     const params = new URLSearchParams({
@@ -351,10 +393,17 @@ export function BookingClient({
     if (preferredStaffId) params.set("staffId", preferredStaffId);
 
     fetch(`/api/booking/availability?${params.toString()}`, { signal: controller.signal })
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || "Unable to load calendar availability.");
+        }
+        return data;
+      })
       .then((data) => {
         if (controller.signal.aborted) return;
         if (Array.isArray(data.days)) {
+          setMonthError(null);
           monthCacheRef.current.set(cacheKey, data.days);
           if (data.slotsByDate && typeof data.slotsByDate === "object") {
             for (const [dateKey, daySlots] of Object.entries(data.slotsByDate)) {
@@ -372,10 +421,18 @@ export function BookingClient({
               if (firstAvail) setSelectedDate(firstAvail.date);
             }
           }
+        } else {
+          throw new Error("Invalid calendar availability response.");
         }
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
+        if (stage === 3 && !cachedDays) {
+          setMonthDays([]);
+          setMonthError(
+            err instanceof Error ? err.message : "Unable to load calendar availability."
+          );
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted && stage === 3) setLoadingMonth(false);
@@ -384,7 +441,7 @@ export function BookingClient({
     return () => {
       controller.abort();
     };
-  }, [stage, calendarMonth, selectedServiceIds, preferredStaffId]);
+  }, [stage, calendarMonth, selectedServiceIds, preferredStaffId, monthReloadToken]);
 
   // Load daily slots immediately from month-prefetched cache, then revalidate with AbortController
   useEffect(() => {
@@ -396,6 +453,7 @@ export function BookingClient({
     const cachedDaySlots = daySlotsCacheRef.current.get(dayCacheKey);
 
     setSelectedSlot(null);
+    setDayError(null);
     if (cachedDaySlots) {
       setSlots(cachedDaySlots);
       setLoadingSlots(false);
@@ -413,16 +471,31 @@ export function BookingClient({
     if (preferredStaffId) params.set("staffId", preferredStaffId);
 
     fetch(`/api/booking/availability?${params.toString()}`, { signal: controller.signal })
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || "Unable to load available appointment times.");
+        }
+        return data;
+      })
       .then((data) => {
         if (controller.signal.aborted) return;
-        const freshSlots = Array.isArray(data.slots) ? data.slots : [];
+        if (!Array.isArray(data.slots)) {
+          throw new Error("Invalid appointment times response.");
+        }
+        const freshSlots = data.slots;
+        setDayError(null);
         daySlotsCacheRef.current.set(dayCacheKey, freshSlots);
         setSlots(freshSlots);
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        if (!cachedDaySlots) setSlots([]);
+        if (!cachedDaySlots) {
+          setSlots([]);
+          setDayError(
+            err instanceof Error ? err.message : "Unable to load available appointment times."
+          );
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoadingSlots(false);
@@ -431,7 +504,7 @@ export function BookingClient({
     return () => {
       controller.abort();
     };
-  }, [stage, selectedDate, selectedServiceIds, preferredStaffId]);
+  }, [stage, selectedDate, selectedServiceIds, preferredStaffId, dayReloadToken]);
 
   // Refresh availability on window focus and live SSE events (invalidates client caches immediately)
   useEffect(() => {
@@ -541,7 +614,7 @@ export function BookingClient({
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2)}`
       );
-      setStage(4);
+      advanceToStage(4);
     } catch {
       setErrorMessage("Could not reserve this time slot. Please try again.");
     } finally {
@@ -653,7 +726,7 @@ export function BookingClient({
   const firstWeekday = new Date(Date.UTC(calendarMonth.year, calendarMonth.month - 1, 1)).getUTCDay();
 
   return (
-    <div className="space-y-8">
+    <div ref={bookingTopRef} className="space-y-8">
       {!catalog.publicBookingEnabled && (
         <div className="bg-[#F9F6F0] border border-[#C9974D] px-5 py-3.5 text-xs text-[#49260F] flex flex-wrap items-center justify-between gap-2">
           <span>
@@ -855,7 +928,7 @@ export function BookingClient({
                   disabled={selectedServiceIds.length === 0}
                   onClick={() => {
                     setErrorMessage(null);
-                    setStage(2);
+                    advanceToStage(2);
                   }}
                   className="px-7 py-3.5 bg-[#49260F] text-[#F9F6F0] text-xs uppercase tracking-[0.18em] disabled:opacity-40 hover:bg-[#3A1E0C] transition-colors"
                 >
@@ -943,7 +1016,7 @@ export function BookingClient({
                   disabled={eligibleStaff.length === 0}
                   onClick={() => {
                     setSelectedDate("");
-                    setStage(3);
+                    advanceToStage(3);
                   }}
                   className="px-7 py-3.5 bg-[#49260F] text-[#F9F6F0] text-xs uppercase tracking-[0.18em] disabled:opacity-40 hover:bg-[#3A1E0C]"
                 >
@@ -1026,6 +1099,17 @@ export function BookingClient({
                       <div key={idx} className="h-12 bg-[#F9F6F0] border border-[#EAE3DA] animate-pulse" />
                     ))}
                   </div>
+                ) : monthError && monthDays.length === 0 ? (
+                  <div className="p-5 bg-[#F9F6F0] border border-[#DFD5CA] flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-[#49260F]">{monthError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setMonthReloadToken((v) => v + 1)}
+                      className="px-4 py-2 text-xs uppercase tracking-[0.16em] bg-[#49260F] text-[#F9F6F0] hover:bg-[#5E3418]"
+                    >
+                      Retry Calendar
+                    </button>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-7 gap-1.5">
                     {Array.from({ length: firstWeekday }).map((_, idx) => (
@@ -1101,6 +1185,17 @@ export function BookingClient({
                       {Array.from({ length: 8 }).map((_, idx) => (
                         <div key={idx} className="h-14 bg-[#F9F6F0] border border-[#EAE3DA] animate-pulse" />
                       ))}
+                    </div>
+                  ) : dayError && visibleSlots.length === 0 ? (
+                    <div className="p-5 bg-[#F9F6F0] border border-[#DFD5CA] flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-sm text-[#49260F]">{dayError}</p>
+                      <button
+                        type="button"
+                        onClick={() => setDayReloadToken((v) => v + 1)}
+                        className="px-4 py-2 text-xs uppercase tracking-[0.16em] bg-[#49260F] text-[#F9F6F0] hover:bg-[#5E3418]"
+                      >
+                        Retry Times
+                      </button>
                     </div>
                   ) : visibleSlots.length === 0 ? (
                     <div className="p-5 bg-[#F9F6F0] border border-[#DFD5CA] space-y-3">
@@ -1240,7 +1335,7 @@ export function BookingClient({
                   <h2 className="font-serif text-3xl text-[#49260F]">Enter Your Details</h2>
                 </div>
                 {holdSecondsLeft > 0 && (
-                  <span className="px-3 py-1.5 bg-[#F9F6F0] border border-[#C9974D] text-xs text-[#49260F]">
+                  <span className="px-3 py-1.5 bg-[#F9F6F0] border border-[#C9974D] text-xs text-[#49260F] tabular-nums">
                     Time held for {Math.floor(holdSecondsLeft / 60)}:
                     {String(holdSecondsLeft % 60).padStart(2, "0")}
                   </span>
@@ -1251,6 +1346,7 @@ export function BookingClient({
                 <label className="space-y-1.5 text-xs uppercase tracking-[0.14em] text-[#49260F] md:col-span-2">
                   <span>Full Name *</span>
                   <input
+                    ref={fullNameRef}
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -1262,6 +1358,7 @@ export function BookingClient({
                 <label className="space-y-1.5 text-xs uppercase tracking-[0.14em] text-[#49260F]">
                   <span>Phone Number *</span>
                   <input
+                    ref={phoneRef}
                     required
                     type="tel"
                     value={phone}
@@ -1274,6 +1371,7 @@ export function BookingClient({
                 <label className="space-y-1.5 text-xs uppercase tracking-[0.14em] text-[#49260F]">
                   <span>Email Address *</span>
                   <input
+                    ref={emailRef}
                     required
                     type="email"
                     value={email}
@@ -1308,6 +1406,7 @@ export function BookingClient({
 
               <label className="flex items-start gap-3 p-4 bg-[#F9F6F0] border border-[#DFD5CA] text-xs text-[#49260F] cursor-pointer">
                 <input
+                  ref={policyRef}
                   type="checkbox"
                   checked={policyAccepted}
                   onChange={(e) => setPolicyAccepted(e.target.checked)}
@@ -1340,12 +1439,31 @@ export function BookingClient({
                 </button>
                 <button
                   type="button"
-                  disabled={!fullName.trim() || !phone.trim() || !email.trim() || !policyAccepted}
                   onClick={() => {
+                    if (!fullName.trim()) {
+                      setErrorMessage("Please enter your full name to continue.");
+                      focusInvalidField(fullNameRef.current);
+                      return;
+                    }
+                    if (!phone.trim() || phone.replace(/\D/g, "").length < 7) {
+                      setErrorMessage("Please enter a valid mobile or phone number.");
+                      focusInvalidField(phoneRef.current);
+                      return;
+                    }
+                    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+                      setErrorMessage("Please enter a valid email address.");
+                      focusInvalidField(emailRef.current);
+                      return;
+                    }
+                    if (!policyAccepted) {
+                      setErrorMessage("Please acknowledge the salon booking policy before continuing.");
+                      focusInvalidField(policyRef.current);
+                      return;
+                    }
                     setErrorMessage(null);
-                    setStage(5);
+                    advanceToStage(5);
                   }}
-                  className="px-7 py-3.5 bg-[#49260F] text-[#F9F6F0] text-xs uppercase tracking-[0.18em] disabled:opacity-40 hover:bg-[#3A1E0C]"
+                  className="px-7 py-3.5 bg-[#49260F] text-[#F9F6F0] text-xs uppercase tracking-[0.18em] hover:bg-[#3A1E0C]"
                 >
                   Review & Confirm
                 </button>
@@ -1362,7 +1480,7 @@ export function BookingClient({
                   <h2 className="font-serif text-3xl text-[#49260F]">Review & Confirm</h2>
                 </div>
                 {holdSecondsLeft > 0 && (
-                  <span className="px-3 py-1.5 bg-[#F9F6F0] border border-[#C9974D] text-xs text-[#49260F]">
+                  <span className="px-3 py-1.5 bg-[#F9F6F0] border border-[#C9974D] text-xs text-[#49260F] tabular-nums">
                     Time held for {Math.floor(holdSecondsLeft / 60)}:
                     {String(holdSecondsLeft % 60).padStart(2, "0")}
                   </span>
