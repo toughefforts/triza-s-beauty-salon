@@ -40,7 +40,10 @@ export const BUSINESS_CONFIG = {
   language: "en-US",
   currency: "USD",
   timeZone: "America/New_York",
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://trizasbeautysalon.com",
+  siteUrl: (() => {
+    const raw = (process.env.NEXT_PUBLIC_SITE_URL || "https://triza-s-beauty-salon.onrender.com").trim().replace(/\/+$/, "");
+    return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  })(),
 
   contact: {
     primaryPhone: "+1 (551) 209-0073",

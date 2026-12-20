@@ -1,24 +1,80 @@
-# Triza’s Beauty Salon — Website & Independent Booking Platform
+# Triza’s Beauty Salon
 
-Full-stack beauty salon website, self-hosted appointment booking engine, and **Triza’s Studio Manager** admin dashboard built for **Triza’s Beauty Salon** in Journal Square, Jersey City, New Jersey.
+**Live Website:** [https://triza-s-beauty-salon.onrender.com/](https://triza-s-beauty-salon.onrender.com/)
 
-Every appointment, customer record, staff schedule, service item, notification, and CMS block runs on **PostgreSQL** and **Prisma ORM** with no third-party booking widgets or external scheduling APIs.
+A modern, full-stack luxury beauty salon website, self-hosted appointment booking system, and **Triza’s Studio Manager** administrative dashboard built for **Triza’s Beauty Salon** in Journal Square, Jersey City, New Jersey.
 
-> Deploying to Render? Follow the complete step-by-step instructions in [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md).
+Every appointment, customer record, staff schedule, service catalog item, notification, and CMS block runs directly on **PostgreSQL** and **Prisma ORM**—with zero dependency on third-party booking widgets or external scheduling APIs.
 
 ---
 
-## Features
+## Quick Links
 
-- **Public Website**: Editorial homepage with session-scoped intro sequence, 6-slide progressive hero portraits, service catalog pages (`/services`, `/services/[slug]`), gallery (`/gallery`), reviews (`/reviews`), magazine-style journal (`/journal`, `/journal/[slug]`), locations, contact, and policy pages.
-- **Independent Booking System (`/book`)**:
-  - 5-step interactive workflow: Service selection → Specialist → Calendar & Time Slots → Details → Review & Confirm.
-  - Database-backed real-time staff/seat capacity (`green` available, `amber` limited, `red` fully booked, `gray` closed/past/holiday) with error/retry states.
-  - Temporary slot holds, idempotent booking confirmation, waitlist signup, token-based reschedule/cancel (`/book/manage`), and RFC 5545 `.ics` calendar downloads.
-  - Automatic `America/New_York` (EST/EDT) daylight saving time handling.
-- **Triza’s Studio Manager (`/admin`)**:
-  - Protected light-theme dashboard for overview metrics, live salon status, walk-ins, appointments, customers, staff, resources, services/categories with image uploads, CMS, reviews, articles, SEO settings, real-time notifications (SSE), audit logs, CSV exports, and private JSON snapshots.
-- **Performance & SEO**: Progressive hero image loading, idle + hover/focus/touch route prefetching, SSR catalog preloading on `/book`, short-TTL server caching with immediate invalidation, `next/font/google` (`Cormorant_Garamond`, `Manrope`), AVIF/WebP image optimization, `sitemap.xml`, `robots.txt`, and JSON-LD (`BeautySalon`, `LocalBusiness`, `WebSite`, `Service`, `BreadcrumbList`, `BlogPosting`).
+- **Live Website:** [https://triza-s-beauty-salon.onrender.com/](https://triza-s-beauty-salon.onrender.com/)
+- **Services Directory:** [https://triza-s-beauty-salon.onrender.com/services](https://triza-s-beauty-salon.onrender.com/services)
+- **Online Booking:** [https://triza-s-beauty-salon.onrender.com/book](https://triza-s-beauty-salon.onrender.com/book)
+- **Gallery:** [https://triza-s-beauty-salon.onrender.com/gallery](https://triza-s-beauty-salon.onrender.com/gallery)
+- **Beauty Journal:** [https://triza-s-beauty-salon.onrender.com/journal](https://triza-s-beauty-salon.onrender.com/journal)
+- **Contact:** [https://triza-s-beauty-salon.onrender.com/contact](https://triza-s-beauty-salon.onrender.com/contact)
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Folder Structure](#folder-structure)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Database & Prisma Commands](#database--prisma-commands)
+- [Administrator Setup](#administrator-setup)
+- [Available Scripts](#available-scripts)
+- [Security Features](#security-features)
+- [SEO & Performance](#seo--performance)
+- [Backup & Recovery](#backup--recovery)
+- [Testing](#testing)
+- [Credits](#credits)
+
+---
+
+## Overview
+
+Triza’s Beauty Salon (`3000 John F. Kennedy Blvd, Third Floor, Suite 315/315B, Jersey City, NJ 07306`) serves women and men with personalized hair care, eyebrow threading, facials & skin care, nail care, waxing & body care, and makeup & occasion styling.
+
+The application consists of three integrated systems:
+
+1. **Public Editorial Website** — Multi-page salon storefront featuring services, gallery, customer reviews, magazine-style beauty journal, locations, contact form, and legal/policy pages.
+2. **Independent Appointment Booking (`/book`)** — Five-step scheduling workflow backed by PostgreSQL with real-time staff/seat capacity tracking, temporary slot holds, self-service rescheduling/cancellation, and RFC 5545 `.ics` calendar downloads.
+3. **Triza’s Studio Manager (`/admin`)** — Protected light-theme admin dashboard for managing appointments, walk-ins, services, unique service photography, staff schedules, resources, customers, CMS content, reviews, articles, SEO settings, real-time notifications, audit logs, CSV exports, and private backups.
+
+---
+
+## Key Features
+
+### Public Website
+- Responsive luxury ivory, espresso, and champagne-gold design system.
+- Session-scoped cinematic intro sequence (never replays on internal navigation or booking).
+- 6-slide progressive hero portraits with distinct GSAP reveal animations and reduced-motion support.
+- Service showcase, signature treatment menu, interactive ritual finder, transformation gallery, reviews, and editorial journal (`/journal`, `/journal/[slug]`).
+- Automatic scroll-to-top on forward route transitions while preserving back/forward restoration and anchor links.
+
+### Independent Booking System (`/book`)
+- 22 database-driven services across 6 categories, each with its own unique, category-matched photograph.
+- Multi-service selection with live combined duration and pricing calculations.
+- Specialist preference (`Any Available Specialist` or qualified team member).
+- Dynamic monthly calendar (`green` available, `amber` limited, `red` fully booked, `gray` closed/past/holiday) with explicit error and retry states.
+- Automatic `America/New_York` (EST/EDT) daylight saving time handling.
+- Database-backed temporary slot holds, idempotent booking confirmation, waitlist signup, and token-based management (`/book/manage`, `/book/confirmation`).
+- Smooth scroll-to-top on each forward Continue step, with inline validation focus when fields are incomplete.
+
+### Triza’s Studio Manager (`/admin`)
+- Dashboard overview with live KPIs, 7-day trend chart, and operational salon status.
+- Full appointment, walk-in, customer, staff, resource/seat, and waitlist management.
+- Complete service & category CRUD with image uploads, grid/table views, archiving, and safe deletion checks.
+- Real-time internal notifications via Server-Sent Events (`/api/admin/notifications/stream`).
+- CMS content blocks, gallery/media manager, reviews, articles, SEO metadata, CSV export, audit logs, and private JSON snapshots.
 
 ---
 
@@ -26,101 +82,30 @@ Every appointment, customer record, staff schedule, service item, notification, 
 
 | Layer | Technology |
 | --- | --- |
-| Framework | Next.js `15.5.x` (App Router), React `19`, TypeScript `5.8` (strict) |
+| Framework | Next.js `15.5.x` (App Router), React `19`, TypeScript `5.8` (`strict`) |
 | Styling & Icons | Tailwind CSS `4`, CSS tokens (`styles/tokens.css`), `lucide-react` |
 | Animation | GSAP `3.12` + `ScrollTrigger` |
 | Forms & Validation | `react-hook-form`, `@hookform/resolvers`, `zod` |
 | Database & ORM | PostgreSQL (`pg`), Prisma ORM `7.10` (`@prisma/adapter-pg`) |
 | Local Dev DB | `embedded-postgres` (persistent cluster in `.pgdata/`) |
-| Media Processing | `sharp` (WebP re-encoding & optimization) |
+| Media Optimization | `sharp` (server-side WebP re-encoding) |
 | Testing | Vitest `4` (`config/vitest.config.ts`) |
-| Deployment | Render (`render.yaml`, [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md)) or Docker (`docker/`) |
+| Hosting & Infra | Render (`render.yaml`, Node.js 22 LTS + Managed PostgreSQL 16) / Docker (`docker/`) |
 
 ---
 
-## System Requirements
+## System Architecture
 
-- **Node.js**: `>=20.19.0 <26` (Node 22 LTS recommended for production)
-- **npm**: v10+
-- **PostgreSQL**: v16+ (or automatic embedded local PostgreSQL via `npm run dev`)
-
----
-
-## Installation
-
-```bash
-npm install
-npx prisma generate
-```
-
----
-
-## Environment Configuration
-
-Copy `.env.example` to `.env`:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Generate a cryptographically random `SESSION_SECRET`:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `SESSION_SECRET` | Yes (prod) | 32+ byte secret for HMAC session hashing (fails closed in production if missing) |
-| `NEXT_PUBLIC_SITE_URL` | Yes | Canonical public URL for metadata, sitemap, and CSRF origin checks |
-| `BACKUP_DIR` | No | Optional private directory path for admin JSON snapshots (defaults to `./backups`) |
-| `SMTP_HOST` / `PORT` / `USER` / `PASS` / `FROM` | No | Optional SMTP configuration |
-| `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_GTM_ID` | No | Optional analytics identifiers |
-
----
-
-## Database Setup & Migrations
-
-```bash
-npm run db:local       # Start persistent local embedded PostgreSQL (.pgdata/)
-npm run db:migrate     # Apply Prisma migrations safely (prisma migrate deploy)
-npm run db:seed        # Local seed (loads .env)
-npm run db:seed:prod   # Production/Render seed (uses process env vars directly)
-npx prisma validate    # Validate Prisma schema
-```
-
-On Windows, you can also start local PostgreSQL silently in the background:
-
-```powershell
-wscript scripts\start-postgres-background.vbs
-```
-
----
-
-## Administrator Setup
-
-Create or update the initial owner account securely:
-
-```bash
-node scripts/create-admin.mjs
-```
-
-Prompts for Full Name, Email, and Password (min 12 characters). Access the dashboard at `/admin`.
-
----
-
-## Development & Production Commands
-
-```bash
-npm run dev           # Starts local PostgreSQL automatically (if stopped) + next dev
-npm run dev:next      # Starts next dev only (when PostgreSQL is already running)
-npm run build         # Production Next.js build
-npm run build:render  # prisma generate + next build (used on Render)
-npm run start         # Start production server (honors PORT env var)
-npm test              # Run Vitest unit suite (config/vitest.config.ts)
-npm run typecheck     # Run tsc --noEmit
-npm audit --omit=dev  # Production dependency security audit
+```mermaid
+flowchart LR
+  Browser["Public / Booking / Admin Browser"] --> MW["Edge Middleware\n(CSRF Same-Origin + Admin No-Store)"]
+  MW --> App["Next.js App Router\n(SSR Pages & Route Handlers)"]
+  App --> Cache["In-Memory TTL Caches\n(Catalog 30s · Context 30s · Availability 15s · DB Health 5s)"]
+  App --> Engine["Availability Engine\n(Half-Open Intervals, Buffers, Staff, Resources, ET/DST)"]
+  App --> Auth["Auth & Security\n(scrypt, HttpOnly HMAC Sessions, RBAC, Rate Limit)"]
+  App --> Prisma["Prisma ORM + pg Pool"]
+  Prisma --> PG[("PostgreSQL\n(Persistent Data + Atomic Transactions)")]
+  App --> SSE["Internal EventEmitter\n(Admin Notifications & Availability SSE)"]
 ```
 
 ---
@@ -128,46 +113,158 @@ npm audit --omit=dev  # Production dependency security audit
 ## Folder Structure
 
 ```text
-├── app/                # Next.js App Router pages, layouts, API routes (/api/health, /api/booking, /api/admin)
-├── components/         # UI modules (admin, booking, contact, gallery, home, intro, journal, layout, services, ui)
+├── app/                # Next.js App Router pages, layouts, metadata, sitemap, robots, and API routes
+│   ├── admin/          # Studio Manager dashboard & /admin/login
+│   ├── api/            # /api/health, /api/contact, /api/booking/*, /api/admin/*
+│   ├── book/           # Multi-step booking, /book/confirmation, and /book/manage
+│   ├── journal/        # Beauty Journal & dynamic [slug] article pages
+│   ├── services/       # Services directory & dynamic [slug] category pages
+│   └── (pages)         # about, gallery, reviews, contact, locations, policies
+├── components/         # Feature-organized UI components (admin, booking, contact, gallery, home, intro, journal, layout, services, ui)
 ├── config/             # business.ts configuration & vitest.config.ts
-├── content/            # Typed salon service, gallery, journal, and review content
+├── content/            # Typed salon catalog, gallery, journal, and review content
 ├── docker/             # Dockerfile & docker-compose.yml
 ├── lib/                # db.ts, security.ts, schema.ts, seo.ts, analytics.ts
 │   └── booking/        # auth, availability-engine, booking-service, catalog-cache, events, ics, timezone
-├── prisma/             # schema.prisma, migrations, and seed.ts
-├── public/images/      # Brand assets (logo, favicon) and categorized WebP salon photography
-├── scripts/            # dev-with-db.mjs, local-postgres.mjs, create-admin.mjs, backup/restore scripts
+├── prisma/             # schema.prisma, migrations/, and seed.ts (22 unique-image services)
+├── public/images/      # Brand assets (logo, light logo, favicon) and categorized WebP photography (53 files)
+├── scripts/            # dev-with-db.mjs, local-postgres.mjs, create-admin.mjs, backup-db.ps1, restore-db.ps1
 ├── styles/             # Design token CSS variables
-├── tests/              # Vitest unit tests (booking, security)
+├── tests/              # Automated Vitest suites (booking, security)
 ├── types/              # Shared TypeScript interfaces
-├── middleware.ts       # Edge CSRF origin checks & admin no-store / noindex headers
-├── next.config.ts      # CSP, security headers, AVIF/WebP image cache settings
-└── render.yaml         # Render Blueprint (Web Service + Postgres + Persistent Disk)
+├── middleware.ts       # Same-origin CSRF guard & admin no-store / noindex headers
+├── next.config.ts      # Security headers, CSP, and image delivery configuration
+├── package.json        # Dependencies, Node engine constraint, and scripts
+└── render.yaml         # Render Blueprint (Web Service + PostgreSQL 16 + Persistent Disk)
 ```
+
+---
+
+## Getting Started
+
+### Prerequisites
+- **Node.js** `>=20.19.0 <23` (Node 22 LTS recommended)
+- **npm** `>=10`
+- **PostgreSQL** `>=16` *(optional locally—`npm run dev` starts an embedded PostgreSQL instance automatically)*
+
+### Installation
+
+```bash
+git clone https://github.com/toughefforts/triza-s-beauty-salon.git
+cd triza-s-beauty-salon
+npm install
+npx prisma generate
+```
+
+Copy `.env.example` to `.env`, configure your local values, and start the app + database in one command:
+
+```powershell
+Copy-Item .env.example .env
+npm run dev
+```
+
+---
+
+## Environment Variables
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string (Internal URL on Render) |
+| `SESSION_SECRET` | Yes (prod) | 32+ byte random secret for HMAC session token hashing (fails closed in production if missing) |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Public HTTPS base URL used for canonical metadata, `sitemap.xml`, and CSRF origin validation |
+| `BACKUP_DIR` | No | Optional private directory path for admin JSON snapshots (defaults to `./backups`) |
+| `SMTP_HOST` / `PORT` / `USER` / `PASS` / `FROM` | No | Optional SMTP settings; internal notifications work without SMTP |
+| `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_GTM_ID` | No | Optional analytics identifiers |
+
+Generate a cryptographically random `SESSION_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+> Never commit `.env`, database credentials, or backup files to Git. `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `.pgdata/`, `backups/`, `tmp/`, and `public/uploads/media/*`.
+
+---
+
+## Database & Prisma Commands
+
+```bash
+npm run db:local       # Start persistent local embedded PostgreSQL (.pgdata/)
+npm run db:migrate     # Apply version-controlled migrations safely (prisma migrate deploy)
+npm run db:seed        # Seed local database (loads .env)
+npm run db:seed:prod   # Seed production database (reads process environment variables)
+npx prisma validate    # Validate Prisma schema syntax and relations
+```
+
+All monetary amounts are stored as exact integer cents (`Int`), all appointment timestamps are stored in UTC and converted to `America/New_York`, and historical `AppointmentItem` rows retain immutable snapshots (`serviceNameSnap`, `durationMinSnap`, `priceCentsSnap`) with `onDelete: Restrict` protecting customer/location/service history.
+
+---
+
+## Administrator Setup
+
+Create or update an owner account securely without storing passwords in source code:
+
+```bash
+node scripts/create-admin.mjs
+```
+
+The script prompts interactively for Full Name, Email, and Password (minimum 12 characters). Sign in at `/admin` (redirects to `/admin/login` when unauthenticated).
+
+---
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Automatically starts local PostgreSQL (if stopped) and runs `next dev` |
+| `npm run dev:next` | Starts `next dev` only (when PostgreSQL is already running) |
+| `npm run build` | Runs `prisma generate && next build` |
+| `npm run build:render` | Runs `npx prisma generate && next build` |
+| `npm run start` | Starts the production Next.js server (honors `PORT`) |
+| `npm test` | Runs Vitest unit tests (`config/vitest.config.ts`) |
+| `npm run typecheck` | Runs strict TypeScript validation (`tsc --noEmit`) |
 
 ---
 
 ## Security Features
 
-- **Authentication & Sessions**: `scrypt` password hashing with random salt and `crypto.timingSafeEqual`, database-backed sessions, `HttpOnly` + `SameSite=Lax` + production `Secure` cookies, account lockout after repeated failed logins, and mandatory `SESSION_SECRET` in production.
-- **Authorization & Edge Guards**: Independent `getAuthenticatedUser(allowedRoles)` checks on all privileged `/api/admin/**` routes, plus `middleware.ts` same-origin checks on mutating `/api/*` requests and `no-store` / `X-Robots-Tag: noindex, nofollow, noarchive` on `/admin/*` and `/api/admin/*`.
-- **Input, Upload & Export Protection**: Zod validation, bounded sliding-window rate limiting with `Retry-After` headers across auth/booking/contact endpoints, magic-byte validation + mandatory `sharp` WebP re-encoding + path-containment checks on uploads/deletes, CSV formula-injection neutralization, and `.ics` CRLF sanitization.
-- **Headers**: Production `Content-Security-Policy` (no `'unsafe-eval'`), `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and `poweredByHeader: false`.
+- **Authentication & Passwords**: `scrypt` password hashing with random per-user salt and `crypto.timingSafeEqual` verification, database-backed sessions, `HttpOnly` + `SameSite=Lax` + production `Secure` cookies, account lockout after repeated failed attempts, and fail-closed `SESSION_SECRET` validation in production.
+- **Authorization & Edge Protection**: Every privileged `/api/admin/**` route enforces server-side `getAuthenticatedUser(allowedRoles)`. `middleware.ts` validates same-origin headers on all mutating `/api/*` requests (CSRF protection) and sets `Cache-Control: no-store` + `X-Robots-Tag: noindex, nofollow, noarchive` on `/admin/*` and `/api/admin/*`.
+- **Rate Limiting & Abuse Prevention**: Bounded, auto-pruned sliding-window rate limits with `Retry-After` headers protect login, contact, slot holds, booking confirmation, waitlist, appointment management, and `.ics` download endpoints.
+- **Upload & Export Safety**: Magic-byte validation + mandatory `sharp` WebP re-encoding + resolved path-containment checks on media uploads and deletes, CSV formula-injection neutralization, `.ics` CRLF stripping, and sanitized `Content-Disposition` filenames.
+- **HTTP Security Headers**: Production `Content-Security-Policy` (no `'unsafe-eval'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and `poweredByHeader: false`.
+- **Health Monitoring**: `GET /api/health` returns database readiness (`200` / `503`) with `Cache-Control: no-store` and no internal details exposed.
 
 ---
 
-## Database Backup & Recovery
+## SEO & Performance
 
-- **Local Scripts**: `scripts/backup-db.ps1` and `scripts/restore-db.ps1`.
-- **In-App Snapshots**: Owners can export JSON snapshots to `./backups` (or `BACKUP_DIR`) with `mode: 0o600` (owner-only permissions, excluded from Git).
-- **Render Production**: Paid Render Postgres plans provide automatic Point-in-Time Recovery (PITR) backups; see [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md#step-24--configure-database-backups).
+- **Technical & Local SEO**: Dynamic metadata, canonical URLs, `sitemap.xml`, `robots.txt`, `noindex` on private routes, and JSON-LD structured data (`BeautySalon`, `LocalBusiness`, `WebSite`, `Service`, `BreadcrumbList`, `BlogPosting`).
+- **Performance**: Progressive hero portrait loading (only slide `0` at first paint), idle + hover/focus/touch prefetching across all navbar links and service categories, SSR catalog preloading on `/book`, dynamic imports for heavy admin panels, `Promise.all` parallel queries, short-TTL in-memory caching with mutation invalidation, and `next/font/google` (`Cormorant_Garamond`, `Manrope`).
+- **Production Media Reliability**: Serves pre-optimized `.webp`/`.png` assets directly (`images.unoptimized: true`) to avoid runtime memory/binary issues on lightweight containers.
 
 ---
 
-## Deployment
+## Backup & Recovery
 
-See **[RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md)** for the full 25-step Render deployment guide (PostgreSQL setup, Web Service configuration, environment variables, migrations, seeding, Persistent Disk for uploads, custom domain/HTTPS, and verification).
+- **PowerShell Scripts**: `scripts/backup-db.ps1` and `scripts/restore-db.ps1`
+- **Admin Snapshot**: Owners can create structured JSON backups stored in `./backups` (or `BACKUP_DIR`) with `0o600` owner-only file permissions.
+- **Managed PostgreSQL**: Production backups and Point-in-Time Recovery (PITR) are managed through Render Postgres on paid plans. Always test restorations against an isolated database.
+
+---
+
+## Testing
+
+```bash
+npm test              # Runs unit test suite
+npm run typecheck     # Strict TypeScript check
+npx prisma validate   # Prisma schema check
+npm run build         # Full production build verification
+```
+
+Included Vitest suites:
+- `tests/booking/availability-engine.test.ts` — 21 tests covering operating hours, Sunday cutoffs, buffers, half-open intervals, multi-service durations, breaks, time off, holidays, 5-seat capacity decrement, holds, EST/EDT DST, single-appointment isolation, and independent service/staff isolation.
+- `tests/security/security.test.ts` — 2 tests covering CSV formula-injection neutralization and sliding-window rate limiting.
 
 ---
 
