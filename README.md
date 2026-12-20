@@ -2,7 +2,11 @@
 
 <br />
 
-<img src="public/images/brand/trizas-beauty-salon-logo.png" alt="Triza’s Beauty Salon" width="260" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/trizas-readme-logo.png" />
+  <source media="(prefers-color-scheme: light)" srcset="public/images/brand/trizas-beauty-salon-logo.png" />
+  <img src=".github/assets/trizas-readme-logo.png" alt="Triza’s Beauty Salon" width="280" />
+</picture>
 
 ### *Beauty, Refined. Confidence, Redefined.*
 
