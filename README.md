@@ -14,12 +14,12 @@ Full-stack luxury beauty salon website, self-hosted appointment booking engine, 
 
 <br />
 
-[![Live Website](https://img.shields.io/badge/LIVE_WEBSITE-49260F?style=for-the-badge&logo=googlechrome&logoColor=F9F6F0)](https://triza-s-beauty-salon.onrender.com/)
-[![Book Appointment](https://img.shields.io/badge/BOOK_APPOINTMENT-C9974D?style=for-the-badge&logo=calendar&logoColor=49260F)](https://triza-s-beauty-salon.onrender.com/book)
-[![Services](https://img.shields.io/badge/SERVICES-49260F?style=for-the-badge&logoColor=F9F6F0)](https://triza-s-beauty-salon.onrender.com/services)
-[![Gallery](https://img.shields.io/badge/GALLERY-E7D8CB?style=for-the-badge&logoColor=49260F)](https://triza-s-beauty-salon.onrender.com/gallery)
-[![Journal](https://img.shields.io/badge/BEAUTY_JOURNAL-49260F?style=for-the-badge&logoColor=F9F6F0)](https://triza-s-beauty-salon.onrender.com/journal)
-[![Contact](https://img.shields.io/badge/CONTACT-C9974D?style=for-the-badge&logoColor=49260F)](https://triza-s-beauty-salon.onrender.com/contact)
+<a href="https://triza-s-beauty-salon.onrender.com/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/LIVE_WEBSITE-49260F?style=for-the-badge&logo=googlechrome&logoColor=F9F6F0" alt="Live Website" /></a>
+<a href="https://triza-s-beauty-salon.onrender.com/book" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/BOOK_APPOINTMENT-C9974D?style=for-the-badge&logo=calendar&logoColor=49260F" alt="Book Appointment" /></a>
+<a href="https://triza-s-beauty-salon.onrender.com/services" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/SERVICES-49260F?style=for-the-badge&logoColor=F9F6F0" alt="Services" /></a>
+<a href="https://triza-s-beauty-salon.onrender.com/gallery" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/GALLERY-E7D8CB?style=for-the-badge&logoColor=49260F" alt="Gallery" /></a>
+<a href="https://triza-s-beauty-salon.onrender.com/journal" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/BEAUTY_JOURNAL-49260F?style=for-the-badge&logoColor=F9F6F0" alt="Beauty Journal" /></a>
+<a href="https://triza-s-beauty-salon.onrender.com/contact" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/CONTACT-C9974D?style=for-the-badge&logoColor=49260F" alt="Contact" /></a>
 
 <br />
 
@@ -234,6 +234,6 @@ npm run build         # Full production build verification
 
 **Triza’s Beauty Salon** · Journal Square, Jersey City, New Jersey, USA
 
-[![Visit Website](https://img.shields.io/badge/VISIT_TRIZA'S_BEAUTY_SALON-49260F?style=for-the-badge&logoColor=F9F6F0)](https://triza-s-beauty-salon.onrender.com/)
+<a href="https://triza-s-beauty-salon.onrender.com/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/VISIT_TRIZA'S_BEAUTY_SALON-49260F?style=for-the-badge&logoColor=F9F6F0" alt="Visit Triza’s Beauty Salon" /></a>
 
 </div>
