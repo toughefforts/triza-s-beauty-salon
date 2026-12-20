@@ -176,7 +176,7 @@ async function main() {
       slug: "wash-and-blow-dry",
       description:
         "Refreshing salon cleanse followed by a smooth, voluminous blowout or polished waves.",
-      imageUrl: "/images/discovery/discovery-hair-1.webp",
+      imageUrl: "/images/gallery/gallery-hair-blowout-volume.webp",
       priceCents: 3000,
       priceType: PriceType.FIXED,
       durationMinutes: 30,
@@ -208,7 +208,7 @@ async function main() {
       slug: "mens-haircut",
       description:
         "Clean, tailored scissor and clipper work designed for natural growth patterns and effortless daily styling.",
-      imageUrl: "/images/services/hair/professional-hair-styling-jersey-city.webp",
+      imageUrl: "/images/gallery/gallery-hair-mens-precision.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -224,7 +224,7 @@ async function main() {
       slug: "hair-straightening",
       description:
         "Sleek, frizz-reducing straightening and smoothing treatments tailored to soften curl or tame humidity.",
-      imageUrl: "/images/services/hair/professional-hair-styling-jersey-city.webp",
+      imageUrl: "/images/gallery/gallery-hair-gloss-color.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -240,7 +240,7 @@ async function main() {
       slug: "hair-treatments",
       description:
         "Deep hydration and strengthening masks to replenish dry, color-treated, or heat-stressed strands.",
-      imageUrl: "/images/services/hair/professional-hair-styling-jersey-city.webp",
+      imageUrl: "/images/gallery/gallery-hair-layered-waves.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -290,7 +290,7 @@ async function main() {
       slug: "eyebrow-tinting",
       description:
         "Subtle, custom-blended tint to deepen sparse or light brow hairs for fuller, softer definition.",
-      imageUrl: "/images/services/brows/eyebrow-threading-jersey-city-nj.webp",
+      imageUrl: "/images/gallery/gallery-brows-sculpted-arch.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -306,7 +306,7 @@ async function main() {
       slug: "eyelash-treatments",
       description:
         "Personalized lash enhancements—contact the salon to confirm currently available lash options.",
-      imageUrl: "/images/services/brows/eyebrow-threading-jersey-city-nj.webp",
+      imageUrl: "/images/discovery/discovery-brows-1.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -324,7 +324,7 @@ async function main() {
       slug: "personalized-signature-facial",
       description:
         "A customized cleansing, exfoliating, and hydrating ritual adapted to your skin’s daily needs.",
-      imageUrl: "/images/services/skincare/luxury-facial-skin-care.webp",
+      imageUrl: "/images/signature/signature-personalized-facial.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -340,7 +340,7 @@ async function main() {
       slug: "specialist-skin-care-treatment",
       description:
         "Targeted facial care focused on deep pore refreshment, brightness, or calming moisture replenishment.",
-      imageUrl: "/images/services/skincare/luxury-facial-skin-care.webp",
+      imageUrl: "/images/gallery/gallery-facial-hydrating-mask.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -358,7 +358,7 @@ async function main() {
       slug: "classic-manicure",
       description:
         "Nail shaping, detailed cuticle grooming, soothing hand massage, and your choice of classic polish.",
-      imageUrl: "/images/services/nails/manicure-pedicure-jersey-city.webp",
+      imageUrl: "/images/signature/signature-classic-manicure.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -374,7 +374,7 @@ async function main() {
       slug: "spa-pedicure",
       description:
         "Warm foot soak, callus smoothing, cuticle care, relaxing lower-leg massage, and polish.",
-      imageUrl: "/images/services/nails/manicure-pedicure-jersey-city.webp",
+      imageUrl: "/images/blog/manicure-pedicure-aftercare-guide.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -390,7 +390,7 @@ async function main() {
       slug: "gel-manicure",
       description:
         "High-gloss, LED-cured gel color designed for weeks of smooth, chip-resistant wear.",
-      imageUrl: "/images/services/nails/manicure-pedicure-jersey-city.webp",
+      imageUrl: "/images/gallery/gallery-nails-rose-manicure.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -406,7 +406,7 @@ async function main() {
       slug: "nail-extensions",
       description:
         "Custom-shaped nail extensions crafted for balanced length, durability, and a refined silhouette.",
-      imageUrl: "/images/services/nails/manicure-pedicure-jersey-city.webp",
+      imageUrl: "/images/gallery/gallery-nails-polish-palette.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -440,7 +440,7 @@ async function main() {
       slug: "facial-waxing",
       description:
         "Targeted waxing for upper lip, chin, cheeks, or full face using gentle formulations.",
-      imageUrl: "/images/services/waxing/waxing-body-care-jersey-city.webp",
+      imageUrl: "/images/signature/signature-facial-waxing.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -456,7 +456,7 @@ async function main() {
       slug: "body-waxing",
       description:
         "Smooth, thorough waxing for arms, underarms, legs, and customized body areas.",
-      imageUrl: "/images/services/waxing/waxing-body-care-jersey-city.webp",
+      imageUrl: "/images/gallery/gallery-waxing-smooth-finish.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -474,7 +474,7 @@ async function main() {
       slug: "occasion-soft-glam-makeup",
       description:
         "Refined, long-wearing makeup tailored to your features, skin tone, and event lighting.",
-      imageUrl: "/images/services/makeup/professional-beauty-makeup.webp",
+      imageUrl: "/images/signature/signature-occasion-makeup.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -490,7 +490,7 @@ async function main() {
       slug: "special-event-hair-styling",
       description:
         "Romantic updos, sleek chignons, or polished waves crafted to hold comfortably all evening.",
-      imageUrl: "/images/services/makeup/professional-beauty-makeup.webp",
+      imageUrl: "/images/discovery/discovery-makeup-1.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
@@ -506,7 +506,7 @@ async function main() {
       slug: "bridal-beauty-consultations",
       description:
         "Customized bridal hair and makeup planning arranged by direct consultation.",
-      imageUrl: "/images/services/makeup/professional-beauty-makeup.webp",
+      imageUrl: "/images/gallery/gallery-makeup-bridal-glow.webp",
       priceCents: null,
       priceType: PriceType.CONSULTATION,
       durationMinutes: null,
